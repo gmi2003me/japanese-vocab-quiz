@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Vocabulary Quiz</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --ink: #22201d;
+    --muted: #6b6560;
+    --border: #e4e0da;
+    --accent: #a13d2f;
+    --accent-ink: #ffffff;
+    --good: #2f7a4f;
+    --good-bg: #e7f4ec;
+    --bad: #a13d2f;
+    --bad-bg: #fbeae7;
+    --box1: #c94f3f;
+    --box2: #d98a3d;
+    --box3: #d9bc3d;
+    --box4: #8bb04a;
+    --box5: #4a9b6e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 60px;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; }
+  .toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px;
+  }
+  button {
+    font-family: inherit; font-size: 0.85rem; padding: 7px 12px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card); color: var(--ink); cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600;
+  }
+  button.primary:hover { opacity: 0.92; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 22px 20px; margin-bottom: 16px;
+  }
+  .meta-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 14px;
+  }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--border); font-size: 0.72rem; color: var(--muted);
+  }
+  .prompt-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+  .prompt-text { font-size: 1.7rem; font-weight: 600; line-height: 1.3; margin-bottom: 10px; }
+  .prompt-sentence { font-size: 0.95rem; color: var(--muted); line-height: 1.5; }
+  .prompt-sentence .romaji { display: block; font-size: 0.82rem; margin-top: 2px; }
+  form.answer-form { display: flex; gap: 8px; margin-top: 18px; }
+  input[type=text] {
+    flex: 1; font-size: 1.05rem; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+    font-family: inherit; background: var(--bg);
+  }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .feedback { border-radius: 12px; padding: 14px 16px; margin-top: 14px; font-size: 0.95rem; }
+  .feedback.correct { background: var(--good-bg); color: var(--good); }
+  .feedback.incorrect { background: var(--bad-bg); color: var(--bad); }
+  .feedback .answer-key { color: var(--ink); margin-top: 8px; font-size: 0.9rem; line-height: 1.6; }
+  .feedback .answer-key b { font-weight: 600; }
+  .continue-row { margin-top: 14px; display: flex; justify-content: flex-end; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; text-align: center;
+  }
+  .stat-box .num { font-size: 1.25rem; font-weight: 700; }
+  .stat-box .label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .box-dist { display: flex; gap: 4px; height: 10px; border-radius: 6px; overflow: hidden; margin: 6px 0 2px; }
+  .box-dist span { display: block; }
+  .box-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.72rem; color: var(--muted); }
+  .box-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .batch-progress { display: flex; gap: 5px; margin-bottom: 10px; }
+  .batch-progress .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+  .batch-progress .dot.done-correct { background: var(--good); }
+  .batch-progress .dot.done-incorrect { background: var(--bad); }
+  .batch-progress .dot.current { background: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .unknown-list { max-height: 320px; overflow-y: auto; }
+  .unknown-item {
+    display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem;
+  }
+  .unknown-item .w { font-weight: 600; }
+  .unknown-item .g { color: var(--muted); font-size: 0.82rem; }
+  .empty-note { color: var(--muted); font-size: 0.9rem; padding: 20px 0; text-align: center; }
+  .file-input-hidden { display: none; }
+  .footer-note { color: var(--muted); font-size: 0.75rem; text-align: center; margin-top: 24px; }
+  .batch-summary-text { font-size: 1.05rem; font-weight: 600; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Japanese Vocabulary Quiz</h1>
+    <div class="subtitle">300 words &middot; adjectives, nouns, verbs &middot; both directions, spaced repetition</div>
+  </header>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div>
+    <div class="box-dist" id="boxDist"></div>
+    <div class="box-legend">
+      <span><i style="background:var(--box1)"></i>Box 1</span>
+      <span><i style="background:var(--box2)"></i>Box 2</span>
+      <span><i style="background:var(--box3)"></i>Box 3</span>
+      <span><i style="background:var(--box4)"></i>Box 4</span>
+      <span><i style="background:var(--box5)"></i>Box 5 / mastered</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="btnQuiz" class="primary">Quiz</button>
+    <button id="btnUnknown">Unknown words (<span id="unknownCount">0</span>)</button>
+    <button id="btnExport">Export progress</button>
+    <button id="btnImport">Import progress</button>
+    <button id="btnReset">Reset progress</button>
+    <input type="file" id="importFile" class="file-input-hidden" accept="application/json">
+  </div>
+
+  <section id="panelQuiz" class="panel active">
+    <div class="batch-progress" id="batchProgress"></div>
+    <div class="card" id="quizCard"></div>
+  </section>
+
+  <section id="panelUnknown" class="panel">
+    <div class="card">
+      <div class="prompt-label">Words you've missed at least once</div>
+      <div class="unknown-list" id="unknownList"></div>
+    </div>
+  </section>
+
+  <div class="footer-note">Progress is saved automatically in this browser. Use Export to back it up.</div>
+</div>
+
+<script>
+const ADJECTIVES = [{"id": "adj_001", "kanji": "大きい", "kana": "おおきい", "romaji": "ookii", "adj_type": "i", "glosses": ["big", "large"], "example_jp": "この車は大きいです。", "example_romaji": "Kono kuruma wa ookii desu.", "example_en": "This car is big."}, {"id": "adj_002", "kanji": "小さい", "kana": "ちいさい", "romaji": "chiisai", "adj_type": "i", "glosses": ["small", "little"], "example_jp": "この部屋は小さいです。", "example_romaji": "Kono heya wa chiisai desu.", "example_en": "This room is small."}, {"id": "adj_003", "kanji": "新しい", "kana": "あたらしい", "romaji": "atarashii", "adj_type": "i", "glosses": ["new", "fresh"], "example_jp": "この本は新しいです。", "example_romaji": "Kono hon wa atarashii desu.", "example_en": "This book is new."}, {"id": "adj_004", "kanji": "古い", "kana": "ふるい", "romaji": "furui", "adj_type": "i", "glosses": ["old (things)", "worn"], "example_jp": "この車は古いです。", "example_romaji": "Kono kuruma wa furui desu.", "example_en": "This car is old."}, {"id": "adj_005", "kanji": "良い", "kana": "いい", "romaji": "ii", "adj_type": "i", "glosses": ["good", "nice", "fine"], "example_jp": "この映画は良いです。", "example_romaji": "Kono eiga wa ii desu.", "example_en": "This movie is good."}, {"id": "adj_006", "kanji": "悪い", "kana": "わるい", "romaji": "warui", "adj_type": "i", "glosses": ["bad", "wrong"], "example_jp": "天気は悪いです。", "example_romaji": "Tenki wa warui desu.", "example_en": "The weather is bad."}, {"id": "adj_007", "kanji": "高い", "kana": "たかい", "romaji": "takai", "adj_type": "i", "glosses": ["expensive", "tall", "high"], "example_jp": "この靴は高いです。", "example_romaji": "Kono kutsu wa takai desu.", "example_en": "These shoes are expensive."}, {"id": "adj_008", "kanji": "安い", "kana": "やすい", "romaji": "yasui", "adj_type": "i", "glosses": ["cheap", "inexpensive"], "example_jp": "この魚は安いです。", "example_romaji": "Kono sakana wa yasui desu.", "example_en": "This fish is cheap."}, {"id": "adj_009", "kanji": "低い", "kana": "ひくい", "romaji": "hikui", "adj_type": "i", "glosses": ["low", "short (height)"], "example_jp": "この椅子は低いです。", "example_romaji": "Kono isu wa hikui desu.", "example_en": "This chair is low."}, {"id": "adj_010", "kanji": "長い", "kana": "ながい", "romaji": "nagai", "adj_type": "i", "glosses": ["long", "lengthy"], "example_jp": "この道は長いです。", "example_romaji": "Kono michi wa nagai desu.", "example_en": "This road is long."}, {"id": "adj_011", "kanji": "短い", "kana": "みじかい", "romaji": "mijikai", "adj_type": "i", "glosses": ["short (length)", "brief"], "example_jp": "この手紙は短いです。", "example_romaji": "Kono tegami wa mijikai desu.", "example_en": "This letter is short."}, {"id": "adj_012", "kanji": "多い", "kana": "おおい", "romaji": "ooi", "adj_type": "i", "glosses": ["many", "a lot", "numerous"], "example_jp": "友達が多いです。", "example_romaji": "Tomodachi ga ooi desu.", "example_en": "I have many friends."}, {"id": "adj_013", "kanji": "少ない", "kana": "すくない", "romaji": "sukunai", "adj_type": "i", "glosses": ["few", "little", "not much"], "example_jp": "時間が少ないです。", "example_romaji": "Jikan ga sukunai desu.", "example_en": "There is little time."}, {"id": "adj_014", "kanji": "早い", "kana": "はやい", "romaji": "hayai", "adj_type": "i", "glosses": ["early", "not late"], "example_jp": "朝は早いです。", "example_romaji": "Asa wa hayai desu.", "example_en": "The morning is early."}, {"id": "adj_015", "kanji": "速い", "kana": "はやい", "romaji": "hayai", "adj_type": "i", "glosses": ["fast", "quick"], "example_jp": "この電車は速いです。", "example_romaji": "Kono densha wa hayai desu.", "example_en": "This train is fast."}, {"id": "adj_016", "kanji": "遅い", "kana": "おそい", "romaji": "osoi", "adj_type": "i", "glosses": ["slow", "late"], "example_jp": "この電車は遅いです。", "example_romaji": "Kono densha wa osoi desu.", "example_en": "This train is slow."}, {"id": "adj_017", "kanji": "面白い", "kana": "おもしろい", "romaji": "omoshiroi", "adj_type": "i", "glosses": ["interesting", "fun", "funny"], "example_jp": "この映画は面白いです。", "example_romaji": "Kono eiga wa omoshiroi desu.", "example_en": "This movie is interesting."}, {"id": "adj_018", "kanji": "つまらない", "kana": "つまらない", "romaji": "tsumaranai", "adj_type": "i", "glosses": ["boring", "dull"], "example_jp": "この本はつまらないです。", "example_romaji": "Kono hon wa tsumaranai desu.", "example_en": "This book is boring."}, {"id": "adj_019", "kanji": "楽しい", "kana": "たのしい", "romaji": "tanoshii", "adj_type": "i", "glosses": ["fun", "enjoyable"], "example_jp": "趣味は楽しいです。", "example_romaji": "Shumi wa tanoshii desu.", "example_en": "My hobby is fun."}, {"id": "adj_020", "kanji": "嬉しい", "kana": "うれしい", "romaji": "ureshii", "adj_type": "i", "glosses": ["happy", "glad"], "example_jp": "私は嬉しいです。", "example_romaji": "Watashi wa ureshii desu.", "example_en": "I am happy."}, {"id": "adj_021", "kanji": "悲しい", "kana": "かなしい", "romaji": "kanashii", "adj_type": "i", "glosses": ["sad", "sorrowful"], "example_jp": "私は悲しいです。", "example_romaji": "Watashi wa kanashii desu.", "example_en": "I am sad."}, {"id": "adj_022", "kanji": "忙しい", "kana": "いそがしい", "romaji": "isogashii", "adj_type": "i", "glosses": ["busy", "hectic"], "example_jp": "今日は忙しいです。", "example_romaji": "Kyou wa isogashii desu.", "example_en": "Today is busy."}, {"id": "adj_023", "kanji": "暇", "kana": "ひま", "romaji": "hima", "adj_type": "na", "glosses": ["free (time)", "not busy"], "example_jp": "今日は暇です。", "example_romaji": "Kyou wa hima desu.", "example_en": "I am free today."}, {"id": "adj_024", "kanji": "難しい", "kana": "むずかしい", "romaji": "muzukashii", "adj_type": "i", "glosses": ["difficult", "hard"], "example_jp": "この問題は難しいです。", "example_romaji": "Kono mondai wa muzukashii desu.", "example_en": "This problem is difficult."}, {"id": "adj_025", "kanji": "易しい", "kana": "やさしい", "romaji": "yasashii", "adj_type": "i", "glosses": ["easy", "simple"], "example_jp": "この質問は易しいです。", "example_romaji": "Kono shitsumon wa yasashii desu.", "example_en": "This question is easy."}, {"id": "adj_026", "kanji": "簡単", "kana": "かんたん", "romaji": "kantan", "adj_type": "na", "glosses": ["simple", "easy"], "example_jp": "この仕事は簡単です。", "example_romaji": "Kono shigoto wa kantan desu.", "example_en": "This job is simple."}, {"id": "adj_027", "kanji": "大変", "kana": "たいへん", "romaji": "taihen", "adj_type": "na", "glosses": ["tough", "hard", "terrible"], "example_jp": "この仕事は大変です。", "example_romaji": "Kono shigoto wa taihen desu.", "example_en": "This job is tough."}, {"id": "adj_028", "kanji": "眠い", "kana": "ねむい", "romaji": "nemui", "adj_type": "i", "glosses": ["sleepy", "drowsy"], "example_jp": "私は眠いです。", "example_romaji": "Watashi wa nemui desu.", "example_en": "I am sleepy."}, {"id": "adj_029", "kanji": "痛い", "kana": "いたい", "romaji": "itai", "adj_type": "i", "glosses": ["painful", "it hurts"], "example_jp": "頭が痛いです。", "example_romaji": "Atama ga itai desu.", "example_en": "My head hurts."}, {"id": "adj_030", "kanji": "暑い", "kana": "あつい", "romaji": "atsui", "adj_type": "i", "glosses": ["hot (weather)", "sweltering"], "example_jp": "今日は暑いです。", "example_romaji": "Kyou wa atsui desu.", "example_en": "Today is hot."}, {"id": "adj_031", "kanji": "熱い", "kana": "あつい", "romaji": "atsui", "adj_type": "i", "glosses": ["hot (to the touch)", "burning hot"], "example_jp": "このお茶は熱いです。", "example_romaji": "Kono ocha wa atsui desu.", "example_en": "This tea is hot."}, {"id": "adj_032", "kanji": "寒い", "kana": "さむい", "romaji": "samui", "adj_type": "i", "glosses": ["cold (weather)", "chilly"], "example_jp": "今日は寒いです。", "example_romaji": "Kyou wa samui desu.", "example_en": "Today is cold."}, {"id": "adj_033", "kanji": "涼しい", "kana": "すずしい", "romaji": "suzushii", "adj_type": "i", "glosses": ["cool", "refreshing"], "example_jp": "今日は涼しいです。", "example_romaji": "Kyou wa suzushii desu.", "example_en": "Today is cool."}, {"id": "adj_034", "kanji": "暖かい", "kana": "あたたかい", "romaji": "atatakai", "adj_type": "i", "glosses": ["warm", "mild (temperature)"], "example_jp": "このお茶は暖かいです。", "example_romaji": "Kono ocha wa atatakai desu.", "example_en": "This tea is warm."}, {"id": "adj_035", "kanji": "冷たい", "kana": "つめたい", "romaji": "tsumetai", "adj_type": "i", "glosses": ["cold (to the touch)", "chilled"], "example_jp": "この水は冷たいです。", "example_romaji": "Kono mizu wa tsumetai desu.", "example_en": "This water is cold."}, {"id": "adj_036", "kanji": "美味しい", "kana": "おいしい", "romaji": "oishii", "adj_type": "i", "glosses": ["delicious", "tasty"], "example_jp": "このご飯は美味しいです。", "example_romaji": "Kono gohan wa oishii desu.", "example_en": "This meal is delicious."}, {"id": "adj_037", "kanji": "まずい", "kana": "まずい", "romaji": "mazui", "adj_type": "i", "glosses": ["bad-tasting", "awful"], "example_jp": "このご飯はまずいです。", "example_romaji": "Kono gohan wa mazui desu.", "example_en": "This meal tastes bad."}, {"id": "adj_038", "kanji": "甘い", "kana": "あまい", "romaji": "amai", "adj_type": "i", "glosses": ["sweet", "sugary"], "example_jp": "このコーヒーは甘いです。", "example_romaji": "Kono koohii wa amai desu.", "example_en": "This coffee is sweet."}, {"id": "adj_039", "kanji": "辛い", "kana": "からい", "romaji": "karai", "adj_type": "i", "glosses": ["spicy", "hot (taste)"], "example_jp": "この料理は辛いです。", "example_romaji": "Kono ryouri wa karai desu.", "example_en": "This dish is spicy."}, {"id": "adj_040", "kanji": "苦い", "kana": "にがい", "romaji": "nigai", "adj_type": "i", "glosses": ["bitter", "harsh-tasting"], "example_jp": "このコーヒーは苦いです。", "example_romaji": "Kono koohii wa nigai desu.", "example_en": "This coffee is bitter."}, {"id": "adj_041", "kanji": "酸っぱい", "kana": "すっぱい", "romaji": "suppai", "adj_type": "i", "glosses": ["sour", "tart"], "example_jp": "この果物は酸っぱいです。", "example_romaji": "Kono kudamono wa suppai desu.", "example_en": "This fruit is sour."}, {"id": "adj_042", "kanji": "重い", "kana": "おもい", "romaji": "omoi", "adj_type": "i", "glosses": ["heavy", "weighty"], "example_jp": "このかばんは重いです。", "example_romaji": "Kono kaban wa omoi desu.", "example_en": "This bag is heavy."}, {"id": "adj_043", "kanji": "軽い", "kana": "かるい", "romaji": "karui", "adj_type": "i", "glosses": ["light (weight)", "not heavy"], "example_jp": "このかばんは軽いです。", "example_romaji": "Kono kaban wa karui desu.", "example_en": "This bag is light."}, {"id": "adj_044", "kanji": "強い", "kana": "つよい", "romaji": "tsuyoi", "adj_type": "i", "glosses": ["strong", "powerful"], "example_jp": "この犬は強いです。", "example_romaji": "Kono inu wa tsuyoi desu.", "example_en": "This dog is strong."}, {"id": "adj_045", "kanji": "弱い", "kana": "よわい", "romaji": "yowai", "adj_type": "i", "glosses": ["weak", "feeble"], "example_jp": "私は弱いです。", "example_romaji": "Watashi wa yowai desu.", "example_en": "I am weak."}, {"id": "adj_046", "kanji": "明るい", "kana": "あかるい", "romaji": "akarui", "adj_type": "i", "glosses": ["bright", "cheerful"], "example_jp": "この部屋は明るいです。", "example_romaji": "Kono heya wa akarui desu.", "example_en": "This room is bright."}, {"id": "adj_047", "kanji": "暗い", "kana": "くらい", "romaji": "kurai", "adj_type": "i", "glosses": ["dark", "gloomy"], "example_jp": "この部屋は暗いです。", "example_romaji": "Kono heya wa kurai desu.", "example_en": "This room is dark."}, {"id": "adj_048", "kanji": "うるさい", "kana": "うるさい", "romaji": "urusai", "adj_type": "i", "glosses": ["noisy", "annoying"], "example_jp": "この店はうるさいです。", "example_romaji": "Kono mise wa urusai desu.", "example_en": "This store is noisy."}, {"id": "adj_049", "kanji": "静か", "kana": "しずか", "romaji": "shizuka", "adj_type": "na", "glosses": ["quiet", "calm"], "example_jp": "この公園は静かです。", "example_romaji": "Kono kouen wa shizuka desu.", "example_en": "This park is quiet."}, {"id": "adj_050", "kanji": "綺麗", "kana": "きれい", "romaji": "kirei", "adj_type": "na", "glosses": ["pretty", "clean"], "example_jp": "この花は綺麗です。", "example_romaji": "Kono hana wa kirei desu.", "example_en": "This flower is pretty."}, {"id": "adj_051", "kanji": "汚い", "kana": "きたない", "romaji": "kitanai", "adj_type": "i", "glosses": ["dirty", "filthy"], "example_jp": "このトイレは汚いです。", "example_romaji": "Kono toire wa kitanai desu.", "example_en": "This bathroom is dirty."}, {"id": "adj_052", "kanji": "可愛い", "kana": "かわいい", "romaji": "kawaii", "adj_type": "i", "glosses": ["cute", "adorable"], "example_jp": "この猫は可愛いです。", "example_romaji": "Kono neko wa kawaii desu.", "example_en": "This cat is cute."}, {"id": "adj_053", "kanji": "かっこいい", "kana": "かっこいい", "romaji": "kakkoii", "adj_type": "i", "glosses": ["cool", "handsome"], "example_jp": "彼はかっこいいです。", "example_romaji": "Kare wa kakkoii desu.", "example_en": "He is cool."}, {"id": "adj_054", "kanji": "怖い", "kana": "こわい", "romaji": "kowai", "adj_type": "i", "glosses": ["scary", "frightening"], "example_jp": "この映画は怖いです。", "example_romaji": "Kono eiga wa kowai desu.", "example_en": "This movie is scary."}, {"id": "adj_055", "kanji": "危ない", "kana": "あぶない", "romaji": "abunai", "adj_type": "i", "glosses": ["dangerous", "risky"], "example_jp": "この道は危ないです。", "example_romaji": "Kono michi wa abunai desu.", "example_en": "This road is dangerous."}, {"id": "adj_056", "kanji": "恥ずかしい", "kana": "はずかしい", "romaji": "hazukashii", "adj_type": "i", "glosses": ["embarrassing", "shy"], "example_jp": "私は恥ずかしいです。", "example_romaji": "Watashi wa hazukashii desu.", "example_en": "I am embarrassed."}, {"id": "adj_057", "kanji": "優しい", "kana": "やさしい", "romaji": "yasashii", "adj_type": "i", "glosses": ["kind", "gentle"], "example_jp": "彼女は優しいです。", "example_romaji": "Kanojo wa yasashii desu.", "example_en": "She is kind."}, {"id": "adj_058", "kanji": "親切", "kana": "しんせつ", "romaji": "shinsetsu", "adj_type": "na", "glosses": ["kind", "helpful"], "example_jp": "先生は親切です。", "example_romaji": "Sensei wa shinsetsu desu.", "example_en": "The teacher is kind."}, {"id": "adj_059", "kanji": "元気", "kana": "げんき", "romaji": "genki", "adj_type": "na", "glosses": ["healthy", "energetic", "well"], "example_jp": "子供は元気です。", "example_romaji": "Kodomo wa genki desu.", "example_en": "The child is energetic."}, {"id": "adj_060", "kanji": "便利", "kana": "べんり", "romaji": "benri", "adj_type": "na", "glosses": ["convenient", "handy"], "example_jp": "この電話は便利です。", "example_romaji": "Kono denwa wa benri desu.", "example_en": "This phone is convenient."}, {"id": "adj_061", "kanji": "不便", "kana": "ふべん", "romaji": "fuben", "adj_type": "na", "glosses": ["inconvenient", "troublesome"], "example_jp": "この場所は不便です。", "example_romaji": "Kono basho wa fuben desu.", "example_en": "This place is inconvenient."}, {"id": "adj_062", "kanji": "大丈夫", "kana": "だいじょうぶ", "romaji": "daijoubu", "adj_type": "na", "glosses": ["okay", "alright", "fine"], "example_jp": "大丈夫です。", "example_romaji": "Daijoubu desu.", "example_en": "It's okay."}, {"id": "adj_063", "kanji": "好き", "kana": "すき", "romaji": "suki", "adj_type": "na", "glosses": ["likable", "favorite", "to like"], "example_jp": "私は音楽が好きです。", "example_romaji": "Watashi wa ongaku ga suki desu.", "example_en": "I like music."}, {"id": "adj_064", "kanji": "嫌い", "kana": "きらい", "romaji": "kirai", "adj_type": "na", "glosses": ["disliked", "to dislike"], "example_jp": "私は魚が嫌いです。", "example_romaji": "Watashi wa sakana ga kirai desu.", "example_en": "I dislike fish."}, {"id": "adj_065", "kanji": "上手", "kana": "じょうず", "romaji": "jouzu", "adj_type": "na", "glosses": ["skillful", "good at"], "example_jp": "彼は料理が上手です。", "example_romaji": "Kare wa ryouri ga jouzu desu.", "example_en": "He is good at cooking."}, {"id": "adj_066", "kanji": "下手", "kana": "へた", "romaji": "heta", "adj_type": "na", "glosses": ["unskillful", "poor at"], "example_jp": "私は運転が下手です。", "example_romaji": "Watashi wa unten ga heta desu.", "example_en": "I am bad at driving."}, {"id": "adj_067", "kanji": "有名", "kana": "ゆうめい", "romaji": "yuumei", "adj_type": "na", "glosses": ["famous", "well-known"], "example_jp": "この先生は有名です。", "example_romaji": "Kono sensei wa yuumei desu.", "example_en": "This teacher is famous."}, {"id": "adj_068", "kanji": "大切", "kana": "たいせつ", "romaji": "taisetsu", "adj_type": "na", "glosses": ["important", "precious"], "example_jp": "家族は大切です。", "example_romaji": "Kazoku wa taisetsu desu.", "example_en": "Family is important."}, {"id": "adj_069", "kanji": "大事", "kana": "だいじ", "romaji": "daiji", "adj_type": "na", "glosses": ["important", "precious"], "example_jp": "この質問は大事です。", "example_romaji": "Kono shitsumon wa daiji desu.", "example_en": "This question is important."}, {"id": "adj_070", "kanji": "必要", "kana": "ひつよう", "romaji": "hitsuyou", "adj_type": "na", "glosses": ["necessary", "needed"], "example_jp": "お金が必要です。", "example_romaji": "Okane ga hitsuyou desu.", "example_en": "Money is necessary."}, {"id": "adj_071", "kanji": "自由", "kana": "じゆう", "romaji": "jiyuu", "adj_type": "na", "glosses": ["free", "liberty"], "example_jp": "週末は自由です。", "example_romaji": "Shuumatsu wa jiyuu desu.", "example_en": "The weekend is free."}, {"id": "adj_072", "kanji": "素敵", "kana": "すてき", "romaji": "suteki", "adj_type": "na", "glosses": ["lovely", "wonderful"], "example_jp": "この写真は素敵です。", "example_romaji": "Kono shashin wa suteki desu.", "example_en": "This photo is lovely."}, {"id": "adj_073", "kanji": "特別", "kana": "とくべつ", "romaji": "tokubetsu", "adj_type": "na", "glosses": ["special", "exceptional"], "example_jp": "今日は特別です。", "example_romaji": "Kyou wa tokubetsu desu.", "example_en": "Today is special."}, {"id": "adj_074", "kanji": "普通", "kana": "ふつう", "romaji": "futsuu", "adj_type": "na", "glosses": ["normal", "usual", "ordinary"], "example_jp": "これは普通です。", "example_romaji": "Kore wa futsuu desu.", "example_en": "This is normal."}, {"id": "adj_075", "kanji": "変", "kana": "へん", "romaji": "hen", "adj_type": "na", "glosses": ["strange", "weird"], "example_jp": "この話は変です。", "example_romaji": "Kono hanashi wa hen desu.", "example_en": "This story is strange."}, {"id": "adj_076", "kanji": "楽", "kana": "らく", "romaji": "raku", "adj_type": "na", "glosses": ["comfortable", "easy", "relaxed"], "example_jp": "この仕事は楽です。", "example_romaji": "Kono shigoto wa raku desu.", "example_en": "This job is easy."}, {"id": "adj_077", "kanji": "同じ", "kana": "おなじ", "romaji": "onaji", "adj_type": "irregular", "glosses": ["same", "identical"], "example_jp": "名前は同じです。", "example_romaji": "Namae wa onaji desu.", "example_en": "The names are the same."}, {"id": "adj_078", "kanji": "若い", "kana": "わかい", "romaji": "wakai", "adj_type": "i", "glosses": ["young", "youthful"], "example_jp": "学生は若いです。", "example_romaji": "Gakusei wa wakai desu.", "example_en": "The student is young."}, {"id": "adj_079", "kanji": "濃い", "kana": "こい", "romaji": "koi", "adj_type": "i", "glosses": ["thick", "strong (taste/color)"], "example_jp": "このコーヒーは濃いです。", "example_romaji": "Kono koohii wa koi desu.", "example_en": "This coffee is strong."}, {"id": "adj_080", "kanji": "薄い", "kana": "うすい", "romaji": "usui", "adj_type": "i", "glosses": ["thin", "weak (taste/color)"], "example_jp": "このお茶は薄いです。", "example_romaji": "Kono ocha wa usui desu.", "example_en": "This tea is weak."}, {"id": "adj_081", "kanji": "太い", "kana": "ふとい", "romaji": "futoi", "adj_type": "i", "glosses": ["fat", "thick (cylindrical)"], "example_jp": "この犬は太いです。", "example_romaji": "Kono inu wa futoi desu.", "example_en": "This dog is chubby."}, {"id": "adj_082", "kanji": "細い", "kana": "ほそい", "romaji": "hosoi", "adj_type": "i", "glosses": ["thin", "slender"], "example_jp": "この道は細いです。", "example_romaji": "Kono michi wa hosoi desu.", "example_en": "This road is narrow."}, {"id": "adj_083", "kanji": "近い", "kana": "ちかい", "romaji": "chikai", "adj_type": "i", "glosses": ["near", "close"], "example_jp": "駅は近いです。", "example_romaji": "Eki wa chikai desu.", "example_en": "The station is near."}, {"id": "adj_084", "kanji": "遠い", "kana": "とおい", "romaji": "tooi", "adj_type": "i", "glosses": ["far", "distant"], "example_jp": "海は遠いです。", "example_romaji": "Umi wa tooi desu.", "example_en": "The sea is far."}, {"id": "adj_085", "kanji": "広い", "kana": "ひろい", "romaji": "hiroi", "adj_type": "i", "glosses": ["wide", "spacious"], "example_jp": "この部屋は広いです。", "example_romaji": "Kono heya wa hiroi desu.", "example_en": "This room is spacious."}, {"id": "adj_086", "kanji": "狭い", "kana": "せまい", "romaji": "semai", "adj_type": "i", "glosses": ["narrow", "cramped"], "example_jp": "この部屋は狭いです。", "example_romaji": "Kono heya wa semai desu.", "example_en": "This room is cramped."}, {"id": "adj_087", "kanji": "深い", "kana": "ふかい", "romaji": "fukai", "adj_type": "i", "glosses": ["deep", "profound"], "example_jp": "この海は深いです。", "example_romaji": "Kono umi wa fukai desu.", "example_en": "This sea is deep."}, {"id": "adj_088", "kanji": "浅い", "kana": "あさい", "romaji": "asai", "adj_type": "i", "glosses": ["shallow", "not deep"], "example_jp": "この川は浅いです。", "example_romaji": "Kono kawa wa asai desu.", "example_en": "This river is shallow."}, {"id": "adj_089", "kanji": "丸い", "kana": "まるい", "romaji": "marui", "adj_type": "i", "glosses": ["round", "circular"], "example_jp": "この時計は丸いです。", "example_romaji": "Kono tokei wa marui desu.", "example_en": "This clock is round."}, {"id": "adj_090", "kanji": "平気", "kana": "へいき", "romaji": "heiki", "adj_type": "na", "glosses": ["calm", "unbothered", "fine with it"], "example_jp": "私は平気です。", "example_romaji": "Watashi wa heiki desu.", "example_en": "I'm fine with it."}, {"id": "adj_091", "kanji": "得意", "kana": "とくい", "romaji": "tokui", "adj_type": "na", "glosses": ["good at", "proud of"], "example_jp": "彼は音楽が得意です。", "example_romaji": "Kare wa ongaku ga tokui desu.", "example_en": "He is good at music."}, {"id": "adj_092", "kanji": "苦手", "kana": "にがて", "romaji": "nigate", "adj_type": "na", "glosses": ["bad at", "weak point"], "example_jp": "私は料理が苦手です。", "example_romaji": "Watashi wa ryouri ga nigate desu.", "example_en": "I'm bad at cooking."}, {"id": "adj_093", "kanji": "適当", "kana": "てきとう", "romaji": "tekitou", "adj_type": "na", "glosses": ["suitable", "random", "halfhearted"], "example_jp": "彼の返事は適当です。", "example_romaji": "Kare no henji wa tekitou desu.", "example_en": "His reply is halfhearted."}, {"id": "adj_094", "kanji": "面倒", "kana": "めんどう", "romaji": "mendou", "adj_type": "na", "glosses": ["troublesome", "bothersome"], "example_jp": "この質問は面倒です。", "example_romaji": "Kono shitsumon wa mendou desu.", "example_en": "This question is a hassle."}, {"id": "adj_095", "kanji": "素直", "kana": "すなお", "romaji": "sunao", "adj_type": "na", "glosses": ["honest", "obedient", "docile"], "example_jp": "彼は素直です。", "example_romaji": "Kare wa sunao desu.", "example_en": "He is honest and obedient."}, {"id": "adj_096", "kanji": "真面目", "kana": "まじめ", "romaji": "majime", "adj_type": "na", "glosses": ["serious", "diligent", "earnest"], "example_jp": "先生は真面目です。", "example_romaji": "Sensei wa majime desu.", "example_en": "The teacher is serious."}, {"id": "adj_097", "kanji": "大好き", "kana": "だいすき", "romaji": "daisuki", "adj_type": "na", "glosses": ["very much liked", "favorite"], "example_jp": "私は猫が大好きです。", "example_romaji": "Watashi wa neko ga daisuki desu.", "example_en": "I love cats."}, {"id": "adj_098", "kanji": "大嫌い", "kana": "だいきらい", "romaji": "daikirai", "adj_type": "na", "glosses": ["hated", "strongly disliked"], "example_jp": "私は魚が大嫌いです。", "example_romaji": "Watashi wa sakana ga daikirai desu.", "example_en": "I really dislike fish."}, {"id": "adj_099", "kanji": "賑やか", "kana": "にぎやか", "romaji": "nigiyaka", "adj_type": "na", "glosses": ["lively", "bustling", "cheerful (place)"], "example_jp": "この公園は賑やかです。", "example_romaji": "Kono kouen wa nigiyaka desu.", "example_en": "This park is lively."}, {"id": "adj_100", "kanji": "幸せ", "kana": "しあわせ", "romaji": "shiawase", "adj_type": "na", "glosses": ["happy", "fortunate"], "example_jp": "私は幸せです。", "example_romaji": "Watashi wa shiawase desu.", "example_en": "I am happy."}];
+const NOUNS = [{"id": "noun_001", "kanji": "私", "kana": "わたし", "romaji": "watashi", "glosses": ["I", "me"], "example_jp": "私は学生です。", "example_romaji": "Watashi wa gakusei desu.", "example_en": "I am a student."}, {"id": "noun_002", "kanji": "僕", "kana": "ぼく", "romaji": "boku", "glosses": ["I", "me (used by men/boys, casual)"], "example_jp": "僕は学生です。", "example_romaji": "Boku wa gakusei desu.", "example_en": "I am a student (male speaker)."}, {"id": "noun_003", "kanji": "あなた", "kana": "あなた", "romaji": "anata", "glosses": ["you", "you (singular)"], "example_jp": "あなたは先生ですか。", "example_romaji": "Anata wa sensei desu ka.", "example_en": "Are you a teacher?"}, {"id": "noun_004", "kanji": "彼", "kana": "かれ", "romaji": "kare", "glosses": ["he", "him", "boyfriend"], "example_jp": "彼は先生です。", "example_romaji": "Kare wa sensei desu.", "example_en": "He is a teacher."}, {"id": "noun_005", "kanji": "彼女", "kana": "かのじょ", "romaji": "kanojo", "glosses": ["she", "her", "girlfriend"], "example_jp": "彼女は学生です。", "example_romaji": "Kanojo wa gakusei desu.", "example_en": "She is a student."}, {"id": "noun_006", "kanji": "友達", "kana": "ともだち", "romaji": "tomodachi", "glosses": ["friend", "buddy"], "example_jp": "友達は元気です。", "example_romaji": "Tomodachi wa genki desu.", "example_en": "My friend is doing well."}, {"id": "noun_007", "kanji": "家族", "kana": "かぞく", "romaji": "kazoku", "glosses": ["family", "one's family members"], "example_jp": "家族は元気です。", "example_romaji": "Kazoku wa genki desu.", "example_en": "My family is doing well."}, {"id": "noun_008", "kanji": "父", "kana": "ちち", "romaji": "chichi", "glosses": ["(my) father", "dad (one's own father)"], "example_jp": "父は会社員です。", "example_romaji": "Chichi wa kaishain desu.", "example_en": "My father is a company employee."}, {"id": "noun_009", "kanji": "母", "kana": "はは", "romaji": "haha", "glosses": ["(my) mother", "mom (one's own mother)"], "example_jp": "母は先生です。", "example_romaji": "Haha wa sensei desu.", "example_en": "My mother is a teacher."}, {"id": "noun_010", "kanji": "お父さん", "kana": "おとうさん", "romaji": "otousan", "glosses": ["father (polite, or someone else's)", "dad"], "example_jp": "お父さんは忙しいです。", "example_romaji": "Otousan wa isogashii desu.", "example_en": "Father is busy."}, {"id": "noun_011", "kanji": "お母さん", "kana": "おかあさん", "romaji": "okaasan", "glosses": ["mother (polite, or someone else's)", "mom"], "example_jp": "お母さんは親切です。", "example_romaji": "Okaasan wa shinsetsu desu.", "example_en": "Mother is kind."}, {"id": "noun_012", "kanji": "兄", "kana": "あに", "romaji": "ani", "glosses": ["older brother (own)", "elder brother"], "example_jp": "兄は会社員です。", "example_romaji": "Ani wa kaishain desu.", "example_en": "My older brother is a company employee."}, {"id": "noun_013", "kanji": "姉", "kana": "あね", "romaji": "ane", "glosses": ["older sister (own)", "elder sister"], "example_jp": "姉は学生です。", "example_romaji": "Ane wa gakusei desu.", "example_en": "My older sister is a student."}, {"id": "noun_014", "kanji": "弟", "kana": "おとうと", "romaji": "otouto", "glosses": ["younger brother", "little brother"], "example_jp": "弟は元気です。", "example_romaji": "Otouto wa genki desu.", "example_en": "My younger brother is doing well."}, {"id": "noun_015", "kanji": "妹", "kana": "いもうと", "romaji": "imouto", "glosses": ["younger sister", "little sister"], "example_jp": "妹は可愛いです。", "example_romaji": "Imouto wa kawaii desu.", "example_en": "My younger sister is cute."}, {"id": "noun_016", "kanji": "子供", "kana": "こども", "romaji": "kodomo", "glosses": ["child", "kid"], "example_jp": "子供は公園にいます。", "example_romaji": "Kodomo wa kouen ni imasu.", "example_en": "The child is at the park."}, {"id": "noun_017", "kanji": "先生", "kana": "せんせい", "romaji": "sensei", "glosses": ["teacher", "doctor (as title)"], "example_jp": "先生は学校にいます。", "example_romaji": "Sensei wa gakkou ni imasu.", "example_en": "The teacher is at school."}, {"id": "noun_018", "kanji": "学生", "kana": "がくせい", "romaji": "gakusei", "glosses": ["student", "pupil"], "example_jp": "学生は図書館にいます。", "example_romaji": "Gakusei wa toshokan ni imasu.", "example_en": "The student is at the library."}, {"id": "noun_019", "kanji": "会社員", "kana": "かいしゃいん", "romaji": "kaishain", "glosses": ["company employee", "office worker"], "example_jp": "会社員は会社にいます。", "example_romaji": "Kaishain wa kaisha ni imasu.", "example_en": "The employee is at the company."}, {"id": "noun_020", "kanji": "家", "kana": "いえ", "romaji": "ie", "glosses": ["house", "home"], "example_jp": "これは私の家です。", "example_romaji": "Kore wa watashi no ie desu.", "example_en": "This is my house."}, {"id": "noun_021", "kanji": "学校", "kana": "がっこう", "romaji": "gakkou", "glosses": ["school", "educational institution"], "example_jp": "学校は駅の近くです。", "example_romaji": "Gakkou wa eki no chikaku desu.", "example_en": "The school is near the station."}, {"id": "noun_022", "kanji": "会社", "kana": "かいしゃ", "romaji": "kaisha", "glosses": ["company", "firm"], "example_jp": "会社は駅の近くです。", "example_romaji": "Kaisha wa eki no chikaku desu.", "example_en": "The company is near the station."}, {"id": "noun_023", "kanji": "駅", "kana": "えき", "romaji": "eki", "glosses": ["station", "train station"], "example_jp": "駅はあそこです。", "example_romaji": "Eki wa asoko desu.", "example_en": "The station is over there."}, {"id": "noun_024", "kanji": "病院", "kana": "びょういん", "romaji": "byouin", "glosses": ["hospital", "clinic"], "example_jp": "病院は駅の近くです。", "example_romaji": "Byouin wa eki no chikaku desu.", "example_en": "The hospital is near the station."}, {"id": "noun_025", "kanji": "銀行", "kana": "ぎんこう", "romaji": "ginkou", "glosses": ["bank", "financial institution"], "example_jp": "銀行は駅の近くです。", "example_romaji": "Ginkou wa eki no chikaku desu.", "example_en": "The bank is near the station."}, {"id": "noun_026", "kanji": "店", "kana": "みせ", "romaji": "mise", "glosses": ["store", "shop"], "example_jp": "店は駅の近くです。", "example_romaji": "Mise wa eki no chikaku desu.", "example_en": "The store is near the station."}, {"id": "noun_027", "kanji": "レストラン", "kana": "レストラン", "romaji": "resutoran", "glosses": ["restaurant", "eatery"], "example_jp": "レストランは駅の近くです。", "example_romaji": "Resutoran wa eki no chikaku desu.", "example_en": "The restaurant is near the station."}, {"id": "noun_028", "kanji": "公園", "kana": "こうえん", "romaji": "kouen", "glosses": ["park", "public park"], "example_jp": "公園は学校の近くです。", "example_romaji": "Kouen wa gakkou no chikaku desu.", "example_en": "The park is near the school."}, {"id": "noun_029", "kanji": "図書館", "kana": "としょかん", "romaji": "toshokan", "glosses": ["library", "book library"], "example_jp": "図書館は学校の中です。", "example_romaji": "Toshokan wa gakkou no naka desu.", "example_en": "The library is inside the school."}, {"id": "noun_030", "kanji": "部屋", "kana": "へや", "romaji": "heya", "glosses": ["room", "chamber"], "example_jp": "これは私の部屋です。", "example_romaji": "Kore wa watashi no heya desu.", "example_en": "This is my room."}, {"id": "noun_031", "kanji": "トイレ", "kana": "トイレ", "romaji": "toire", "glosses": ["restroom", "toilet", "bathroom"], "example_jp": "トイレはあそこです。", "example_romaji": "Toire wa asoko desu.", "example_en": "The restroom is over there."}, {"id": "noun_032", "kanji": "今日", "kana": "きょう", "romaji": "kyou", "glosses": ["today", "this day"], "example_jp": "今日は晴れです。", "example_romaji": "Kyou wa hare desu.", "example_en": "Today is sunny."}, {"id": "noun_033", "kanji": "明日", "kana": "あした", "romaji": "ashita", "glosses": ["tomorrow", "the next day"], "example_jp": "明日は休みです。", "example_romaji": "Ashita wa yasumi desu.", "example_en": "Tomorrow is a day off."}, {"id": "noun_034", "kanji": "昨日", "kana": "きのう", "romaji": "kinou", "glosses": ["yesterday", "the day before"], "example_jp": "昨日は忙しかったです。", "example_romaji": "Kinou wa isogashikatta desu.", "example_en": "Yesterday was busy."}, {"id": "noun_035", "kanji": "今", "kana": "いま", "romaji": "ima", "glosses": ["now", "at present"], "example_jp": "今は九時です。", "example_romaji": "Ima wa kuji desu.", "example_en": "It is nine o'clock now."}, {"id": "noun_036", "kanji": "時間", "kana": "じかん", "romaji": "jikan", "glosses": ["time", "hour(s)"], "example_jp": "時間がありません。", "example_romaji": "Jikan ga arimasen.", "example_en": "There is no time."}, {"id": "noun_037", "kanji": "朝", "kana": "あさ", "romaji": "asa", "glosses": ["morning", "AM, before noon"], "example_jp": "朝はご飯を食べます。", "example_romaji": "Asa wa gohan o tabemasu.", "example_en": "I eat rice in the morning."}, {"id": "noun_038", "kanji": "昼", "kana": "ひる", "romaji": "hiru", "glosses": ["noon", "daytime"], "example_jp": "昼はコーヒーを飲みます。", "example_romaji": "Hiru wa koohii o nomimasu.", "example_en": "I drink coffee at noon."}, {"id": "noun_039", "kanji": "夜", "kana": "よる", "romaji": "yoru", "glosses": ["night", "evening"], "example_jp": "夜は本を読みます。", "example_romaji": "Yoru wa hon o yomimasu.", "example_en": "I read a book at night."}, {"id": "noun_040", "kanji": "週末", "kana": "しゅうまつ", "romaji": "shuumatsu", "glosses": ["weekend", "Sat/Sun"], "example_jp": "週末は公園に行きます。", "example_romaji": "Shuumatsu wa kouen ni ikimasu.", "example_en": "I go to the park on weekends."}, {"id": "noun_041", "kanji": "毎日", "kana": "まいにち", "romaji": "mainichi", "glosses": ["every day", "daily"], "example_jp": "毎日学校に行きます。", "example_romaji": "Mainichi gakkou ni ikimasu.", "example_en": "I go to school every day."}, {"id": "noun_042", "kanji": "ご飯", "kana": "ごはん", "romaji": "gohan", "glosses": ["rice", "meal"], "example_jp": "ご飯を食べます。", "example_romaji": "Gohan o tabemasu.", "example_en": "I eat a meal."}, {"id": "noun_043", "kanji": "水", "kana": "みず", "romaji": "mizu", "glosses": ["water", "H2O"], "example_jp": "水を飲みます。", "example_romaji": "Mizu o nomimasu.", "example_en": "I drink water."}, {"id": "noun_044", "kanji": "お茶", "kana": "おちゃ", "romaji": "ocha", "glosses": ["tea", "green tea"], "example_jp": "お茶を飲みます。", "example_romaji": "Ocha o nomimasu.", "example_en": "I drink tea."}, {"id": "noun_045", "kanji": "コーヒー", "kana": "コーヒー", "romaji": "koohii", "glosses": ["coffee", "cup of coffee"], "example_jp": "コーヒーを飲みます。", "example_romaji": "Koohii o nomimasu.", "example_en": "I drink coffee."}, {"id": "noun_046", "kanji": "パン", "kana": "パン", "romaji": "pan", "glosses": ["bread", "loaf"], "example_jp": "パンを食べます。", "example_romaji": "Pan o tabemasu.", "example_en": "I eat bread."}, {"id": "noun_047", "kanji": "肉", "kana": "にく", "romaji": "niku", "glosses": ["meat", "meat dish"], "example_jp": "肉を食べます。", "example_romaji": "Niku o tabemasu.", "example_en": "I eat meat."}, {"id": "noun_048", "kanji": "魚", "kana": "さかな", "romaji": "sakana", "glosses": ["fish", "seafood (fish)"], "example_jp": "魚を食べます。", "example_romaji": "Sakana o tabemasu.", "example_en": "I eat fish."}, {"id": "noun_049", "kanji": "野菜", "kana": "やさい", "romaji": "yasai", "glosses": ["vegetable", "veggie"], "example_jp": "野菜を食べます。", "example_romaji": "Yasai o tabemasu.", "example_en": "I eat vegetables."}, {"id": "noun_050", "kanji": "果物", "kana": "くだもの", "romaji": "kudamono", "glosses": ["fruit", "piece of fruit"], "example_jp": "果物を食べます。", "example_romaji": "Kudamono o tabemasu.", "example_en": "I eat fruit."}, {"id": "noun_051", "kanji": "卵", "kana": "たまご", "romaji": "tamago", "glosses": ["egg", "hen's egg"], "example_jp": "卵を食べます。", "example_romaji": "Tamago o tabemasu.", "example_en": "I eat eggs."}, {"id": "noun_052", "kanji": "本", "kana": "ほん", "romaji": "hon", "glosses": ["book", "novel/book"], "example_jp": "本を読みます。", "example_romaji": "Hon o yomimasu.", "example_en": "I read a book."}, {"id": "noun_053", "kanji": "車", "kana": "くるま", "romaji": "kuruma", "glosses": ["car", "automobile"], "example_jp": "車を買います。", "example_romaji": "Kuruma o kaimasu.", "example_en": "I buy a car."}, {"id": "noun_054", "kanji": "電車", "kana": "でんしゃ", "romaji": "densha", "glosses": ["train", "commuter train"], "example_jp": "電車に乗ります。", "example_romaji": "Densha ni norimasu.", "example_en": "I get on the train."}, {"id": "noun_055", "kanji": "携帯", "kana": "けいたい", "romaji": "keitai", "glosses": ["cellphone", "mobile phone"], "example_jp": "携帯を使います。", "example_romaji": "Keitai o tsukaimasu.", "example_en": "I use my cellphone."}, {"id": "noun_056", "kanji": "財布", "kana": "さいふ", "romaji": "saifu", "glosses": ["wallet", "coin purse"], "example_jp": "財布を忘れました。", "example_romaji": "Saifu o wasuremashita.", "example_en": "I forgot my wallet."}, {"id": "noun_057", "kanji": "かばん", "kana": "かばん", "romaji": "kaban", "glosses": ["bag", "backpack"], "example_jp": "かばんを持ちます。", "example_romaji": "Kaban o mochimasu.", "example_en": "I carry a bag."}, {"id": "noun_058", "kanji": "傘", "kana": "かさ", "romaji": "kasa", "glosses": ["umbrella", "parasol"], "example_jp": "傘を使います。", "example_romaji": "Kasa o tsukaimasu.", "example_en": "I use an umbrella."}, {"id": "noun_059", "kanji": "時計", "kana": "とけい", "romaji": "tokei", "glosses": ["clock", "watch"], "example_jp": "時計を見ます。", "example_romaji": "Tokei o mimasu.", "example_en": "I look at the clock."}, {"id": "noun_060", "kanji": "机", "kana": "つくえ", "romaji": "tsukue", "glosses": ["desk", "table (work)"], "example_jp": "机の上に本があります。", "example_romaji": "Tsukue no ue ni hon ga arimasu.", "example_en": "There is a book on the desk."}, {"id": "noun_061", "kanji": "椅子", "kana": "いす", "romaji": "isu", "glosses": ["chair", "seat"], "example_jp": "椅子に座ります。", "example_romaji": "Isu ni suwarimasu.", "example_en": "I sit on the chair."}, {"id": "noun_062", "kanji": "お金", "kana": "おかね", "romaji": "okane", "glosses": ["money", "cash"], "example_jp": "お金がありません。", "example_romaji": "Okane ga arimasen.", "example_en": "I don't have money."}, {"id": "noun_063", "kanji": "仕事", "kana": "しごと", "romaji": "shigoto", "glosses": ["work", "job"], "example_jp": "仕事は楽しいです。", "example_romaji": "Shigoto wa tanoshii desu.", "example_en": "Work is fun."}, {"id": "noun_064", "kanji": "名前", "kana": "なまえ", "romaji": "namae", "glosses": ["name", "given name"], "example_jp": "名前は田中です。", "example_romaji": "Namae wa Tanaka desu.", "example_en": "My name is Tanaka."}, {"id": "noun_065", "kanji": "電話", "kana": "でんわ", "romaji": "denwa", "glosses": ["telephone", "phone call"], "example_jp": "電話をかけます。", "example_romaji": "Denwa o kakemasu.", "example_en": "I make a phone call."}, {"id": "noun_066", "kanji": "天気", "kana": "てんき", "romaji": "tenki", "glosses": ["weather", "climate conditions"], "example_jp": "天気がいいです。", "example_romaji": "Tenki ga ii desu.", "example_en": "The weather is nice."}, {"id": "noun_067", "kanji": "誕生日", "kana": "たんじょうび", "romaji": "tanjoubi", "glosses": ["birthday", "birth date"], "example_jp": "今日は誕生日です。", "example_romaji": "Kyou wa tanjoubi desu.", "example_en": "Today is my birthday."}, {"id": "noun_068", "kanji": "趣味", "kana": "しゅみ", "romaji": "shumi", "glosses": ["hobby", "pastime"], "example_jp": "趣味は音楽です。", "example_romaji": "Shumi wa ongaku desu.", "example_en": "My hobby is music."}, {"id": "noun_069", "kanji": "音楽", "kana": "おんがく", "romaji": "ongaku", "glosses": ["music", "musical sound"], "example_jp": "音楽を聞きます。", "example_romaji": "Ongaku o kikimasu.", "example_en": "I listen to music."}, {"id": "noun_070", "kanji": "映画", "kana": "えいが", "romaji": "eiga", "glosses": ["movie", "film"], "example_jp": "映画を見ます。", "example_romaji": "Eiga o mimasu.", "example_en": "I watch a movie."}, {"id": "noun_071", "kanji": "写真", "kana": "しゃしん", "romaji": "shashin", "glosses": ["photo", "picture"], "example_jp": "写真を撮ります。", "example_romaji": "Shashin o torimasu.", "example_en": "I take a photo."}, {"id": "noun_072", "kanji": "服", "kana": "ふく", "romaji": "fuku", "glosses": ["clothes", "clothing"], "example_jp": "服を買います。", "example_romaji": "Fuku o kaimasu.", "example_en": "I buy clothes."}, {"id": "noun_073", "kanji": "靴", "kana": "くつ", "romaji": "kutsu", "glosses": ["shoes", "footwear"], "example_jp": "靴を買います。", "example_romaji": "Kutsu o kaimasu.", "example_en": "I buy shoes."}, {"id": "noun_074", "kanji": "頭", "kana": "あたま", "romaji": "atama", "glosses": ["head", "head (of body)"], "example_jp": "頭が痛いです。", "example_romaji": "Atama ga itai desu.", "example_en": "My head hurts."}, {"id": "noun_075", "kanji": "顔", "kana": "かお", "romaji": "kao", "glosses": ["face", "one's face"], "example_jp": "顔を洗います。", "example_romaji": "Kao o araimasu.", "example_en": "I wash my face."}, {"id": "noun_076", "kanji": "目", "kana": "め", "romaji": "me", "glosses": ["eye", "eyeball"], "example_jp": "目が痛いです。", "example_romaji": "Me ga itai desu.", "example_en": "My eyes hurt."}, {"id": "noun_077", "kanji": "耳", "kana": "みみ", "romaji": "mimi", "glosses": ["ear", "one's ear"], "example_jp": "耳が痛いです。", "example_romaji": "Mimi ga itai desu.", "example_en": "My ears hurt."}, {"id": "noun_078", "kanji": "口", "kana": "くち", "romaji": "kuchi", "glosses": ["mouth", "one's mouth"], "example_jp": "口を開けます。", "example_romaji": "Kuchi o akemasu.", "example_en": "I open my mouth."}, {"id": "noun_079", "kanji": "手", "kana": "て", "romaji": "te", "glosses": ["hand", "one's hand"], "example_jp": "手を洗います。", "example_romaji": "Te o araimasu.", "example_en": "I wash my hands."}, {"id": "noun_080", "kanji": "足", "kana": "あし", "romaji": "ashi", "glosses": ["foot", "leg"], "example_jp": "足が痛いです。", "example_romaji": "Ashi ga itai desu.", "example_en": "My leg hurts."}, {"id": "noun_081", "kanji": "お腹", "kana": "おなか", "romaji": "onaka", "glosses": ["stomach", "belly"], "example_jp": "お腹が痛いです。", "example_romaji": "Onaka ga itai desu.", "example_en": "My stomach hurts."}, {"id": "noun_082", "kanji": "体", "kana": "からだ", "romaji": "karada", "glosses": ["body", "physical body"], "example_jp": "体が大切です。", "example_romaji": "Karada ga taisetsu desu.", "example_en": "One's body is important."}, {"id": "noun_083", "kanji": "気持ち", "kana": "きもち", "romaji": "kimochi", "glosses": ["feeling", "sensation"], "example_jp": "気持ちが分かります。", "example_romaji": "Kimochi ga wakarimasu.", "example_en": "I understand the feeling."}, {"id": "noun_084", "kanji": "気分", "kana": "きぶん", "romaji": "kibun", "glosses": ["mood", "feeling"], "example_jp": "気分がいいです。", "example_romaji": "Kibun ga ii desu.", "example_en": "I feel good."}, {"id": "noun_085", "kanji": "話", "kana": "はなし", "romaji": "hanashi", "glosses": ["talk", "story", "conversation"], "example_jp": "話を聞きます。", "example_romaji": "Hanashi o kikimasu.", "example_en": "I listen to the story."}, {"id": "noun_086", "kanji": "質問", "kana": "しつもん", "romaji": "shitsumon", "glosses": ["question", "inquiry"], "example_jp": "質問があります。", "example_romaji": "Shitsumon ga arimasu.", "example_en": "I have a question."}, {"id": "noun_087", "kanji": "答え", "kana": "こたえ", "romaji": "kotae", "glosses": ["answer", "reply"], "example_jp": "答えが分かりません。", "example_romaji": "Kotae ga wakarimasen.", "example_en": "I don't know the answer."}, {"id": "noun_088", "kanji": "問題", "kana": "もんだい", "romaji": "mondai", "glosses": ["problem", "question", "issue"], "example_jp": "問題があります。", "example_romaji": "Mondai ga arimasu.", "example_en": "There is a problem."}, {"id": "noun_089", "kanji": "意味", "kana": "いみ", "romaji": "imi", "glosses": ["meaning", "sense (of a word)"], "example_jp": "意味が分かりません。", "example_romaji": "Imi ga wakarimasen.", "example_en": "I don't understand the meaning."}, {"id": "noun_090", "kanji": "言葉", "kana": "ことば", "romaji": "kotoba", "glosses": ["word", "language"], "example_jp": "言葉を覚えます。", "example_romaji": "Kotoba o oboemasu.", "example_en": "I memorize words."}, {"id": "noun_091", "kanji": "手紙", "kana": "てがみ", "romaji": "tegami", "glosses": ["letter", "written letter"], "example_jp": "手紙を書きます。", "example_romaji": "Tegami o kakimasu.", "example_en": "I write a letter."}, {"id": "noun_092", "kanji": "番号", "kana": "ばんごう", "romaji": "bangou", "glosses": ["number", "digits"], "example_jp": "番号を教えます。", "example_romaji": "Bangou o oshiemasu.", "example_en": "I tell you the number."}, {"id": "noun_093", "kanji": "場所", "kana": "ばしょ", "romaji": "basho", "glosses": ["place", "location"], "example_jp": "場所が分かりません。", "example_romaji": "Basho ga wakarimasen.", "example_en": "I don't know the place."}, {"id": "noun_094", "kanji": "道", "kana": "みち", "romaji": "michi", "glosses": ["road", "way", "street"], "example_jp": "道が分かりません。", "example_romaji": "Michi ga wakarimasen.", "example_en": "I don't know the way."}, {"id": "noun_095", "kanji": "空", "kana": "そら", "romaji": "sora", "glosses": ["sky", "the heavens"], "example_jp": "空が綺麗です。", "example_romaji": "Sora ga kirei desu.", "example_en": "The sky is pretty."}, {"id": "noun_096", "kanji": "海", "kana": "うみ", "romaji": "umi", "glosses": ["sea", "ocean"], "example_jp": "海に行きます。", "example_romaji": "Umi ni ikimasu.", "example_en": "I go to the sea."}, {"id": "noun_097", "kanji": "山", "kana": "やま", "romaji": "yama", "glosses": ["mountain", "hill"], "example_jp": "山に行きます。", "example_romaji": "Yama ni ikimasu.", "example_en": "I go to the mountain."}, {"id": "noun_098", "kanji": "花", "kana": "はな", "romaji": "hana", "glosses": ["flower", "blossom"], "example_jp": "花が綺麗です。", "example_romaji": "Hana ga kirei desu.", "example_en": "The flower is pretty."}, {"id": "noun_099", "kanji": "猫", "kana": "ねこ", "romaji": "neko", "glosses": ["cat", "kitty"], "example_jp": "猫が好きです。", "example_romaji": "Neko ga suki desu.", "example_en": "I like cats."}, {"id": "noun_100", "kanji": "犬", "kana": "いぬ", "romaji": "inu", "glosses": ["dog", "puppy"], "example_jp": "犬が好きです。", "example_romaji": "Inu ga suki desu.", "example_en": "I like dogs."}];
+const VERBS = [{"id": "verb_001", "dict_kanji": "食べる", "dict_kana": "たべる", "dict_romaji": "taberu", "polite_kanji": "食べます", "polite_kana": "たべます", "polite_romaji": "tabemasu", "glosses": ["to eat", "to have a meal"], "example_jp": "ご飯を食べます。", "example_romaji": "Gohan o tabemasu.", "example_en": "I eat a meal."}, {"id": "verb_002", "dict_kanji": "飲む", "dict_kana": "のむ", "dict_romaji": "nomu", "polite_kanji": "飲みます", "polite_kana": "のみます", "polite_romaji": "nomimasu", "glosses": ["to drink", "to have a drink"], "example_jp": "水を飲みます。", "example_romaji": "Mizu o nomimasu.", "example_en": "I drink water."}, {"id": "verb_003", "dict_kanji": "見る", "dict_kana": "みる", "dict_romaji": "miru", "polite_kanji": "見ます", "polite_kana": "みます", "polite_romaji": "mimasu", "glosses": ["to see", "to watch", "to look at"], "example_jp": "映画を見ます。", "example_romaji": "Eiga o mimasu.", "example_en": "I watch a movie."}, {"id": "verb_004", "dict_kanji": "聞く", "dict_kana": "きく", "dict_romaji": "kiku", "polite_kanji": "聞きます", "polite_kana": "ききます", "polite_romaji": "kikimasu", "glosses": ["to listen", "to hear", "to ask"], "example_jp": "音楽を聞きます。", "example_romaji": "Ongaku o kikimasu.", "example_en": "I listen to music."}, {"id": "verb_005", "dict_kanji": "話す", "dict_kana": "はなす", "dict_romaji": "hanasu", "polite_kanji": "話します", "polite_kana": "はなします", "polite_romaji": "hanashimasu", "glosses": ["to speak", "to talk"], "example_jp": "友達と話します。", "example_romaji": "Tomodachi to hanashimasu.", "example_en": "I talk with a friend."}, {"id": "verb_006", "dict_kanji": "読む", "dict_kana": "よむ", "dict_romaji": "yomu", "polite_kanji": "読みます", "polite_kana": "よみます", "polite_romaji": "yomimasu", "glosses": ["to read", "to read aloud"], "example_jp": "本を読みます。", "example_romaji": "Hon o yomimasu.", "example_en": "I read a book."}, {"id": "verb_007", "dict_kanji": "書く", "dict_kana": "かく", "dict_romaji": "kaku", "polite_kanji": "書きます", "polite_kana": "かきます", "polite_romaji": "kakimasu", "glosses": ["to write", "to write down"], "example_jp": "手紙を書きます。", "example_romaji": "Tegami o kakimasu.", "example_en": "I write a letter."}, {"id": "verb_008", "dict_kanji": "買う", "dict_kana": "かう", "dict_romaji": "kau", "polite_kanji": "買います", "polite_kana": "かいます", "polite_romaji": "kaimasu", "glosses": ["to buy", "to purchase"], "example_jp": "車を買います。", "example_romaji": "Kuruma o kaimasu.", "example_en": "I buy a car."}, {"id": "verb_009", "dict_kanji": "売る", "dict_kana": "うる", "dict_romaji": "uru", "polite_kanji": "売ります", "polite_kana": "うります", "polite_romaji": "urimasu", "glosses": ["to sell", "to sell off"], "example_jp": "本を売ります。", "example_romaji": "Hon o urimasu.", "example_en": "I sell a book."}, {"id": "verb_010", "dict_kanji": "行く", "dict_kana": "いく", "dict_romaji": "iku", "polite_kanji": "行きます", "polite_kana": "いきます", "polite_romaji": "ikimasu", "glosses": ["to go", "to head (somewhere)"], "example_jp": "学校に行きます。", "example_romaji": "Gakkou ni ikimasu.", "example_en": "I go to school."}, {"id": "verb_011", "dict_kanji": "来る", "dict_kana": "くる", "dict_romaji": "kuru", "polite_kanji": "来ます", "polite_kana": "きます", "polite_romaji": "kimasu", "glosses": ["to come", "to arrive (here)"], "example_jp": "友達が来ます。", "example_romaji": "Tomodachi ga kimasu.", "example_en": "My friend comes."}, {"id": "verb_012", "dict_kanji": "帰る", "dict_kana": "かえる", "dict_romaji": "kaeru", "polite_kanji": "帰ります", "polite_kana": "かえります", "polite_romaji": "kaerimasu", "glosses": ["to return", "to go home"], "example_jp": "家に帰ります。", "example_romaji": "Ie ni kaerimasu.", "example_en": "I go home."}, {"id": "verb_013", "dict_kanji": "寝る", "dict_kana": "ねる", "dict_romaji": "neru", "polite_kanji": "寝ます", "polite_kana": "ねます", "polite_romaji": "nemasu", "glosses": ["to sleep", "to go to bed"], "example_jp": "夜、寝ます。", "example_romaji": "Yoru, nemasu.", "example_en": "I go to sleep at night."}, {"id": "verb_014", "dict_kanji": "起きる", "dict_kana": "おきる", "dict_romaji": "okiru", "polite_kanji": "起きます", "polite_kana": "おきます", "polite_romaji": "okimasu", "glosses": ["to wake up", "to get up"], "example_jp": "朝、起きます。", "example_romaji": "Asa, okimasu.", "example_en": "I wake up in the morning."}, {"id": "verb_015", "dict_kanji": "働く", "dict_kana": "はたらく", "dict_romaji": "hataraku", "polite_kanji": "働きます", "polite_kana": "はたらきます", "polite_romaji": "hatarakimasu", "glosses": ["to work", "to labor"], "example_jp": "会社で働きます。", "example_romaji": "Kaisha de hatarakimasu.", "example_en": "I work at the company."}, {"id": "verb_016", "dict_kanji": "休む", "dict_kana": "やすむ", "dict_romaji": "yasumu", "polite_kanji": "休みます", "polite_kana": "やすみます", "polite_romaji": "yasumimasu", "glosses": ["to rest", "to take a day off"], "example_jp": "週末、休みます。", "example_romaji": "Shuumatsu, yasumimasu.", "example_en": "I rest on the weekend."}, {"id": "verb_017", "dict_kanji": "待つ", "dict_kana": "まつ", "dict_romaji": "matsu", "polite_kanji": "待ちます", "polite_kana": "まちます", "polite_romaji": "machimasu", "glosses": ["to wait", "to await"], "example_jp": "駅で待ちます。", "example_romaji": "Eki de machimasu.", "example_en": "I wait at the station."}, {"id": "verb_018", "dict_kanji": "会う", "dict_kana": "あう", "dict_romaji": "au", "polite_kanji": "会います", "polite_kana": "あいます", "polite_romaji": "aimasu", "glosses": ["to meet", "to see (a person)"], "example_jp": "友達に会います。", "example_romaji": "Tomodachi ni aimasu.", "example_en": "I meet a friend."}, {"id": "verb_019", "dict_kanji": "使う", "dict_kana": "つかう", "dict_romaji": "tsukau", "polite_kanji": "使います", "polite_kana": "つかいます", "polite_romaji": "tsukaimasu", "glosses": ["to use", "to make use of"], "example_jp": "携帯を使います。", "example_romaji": "Keitai o tsukaimasu.", "example_en": "I use my cellphone."}, {"id": "verb_020", "dict_kanji": "作る", "dict_kana": "つくる", "dict_romaji": "tsukuru", "polite_kanji": "作ります", "polite_kana": "つくります", "polite_romaji": "tsukurimasu", "glosses": ["to make", "to create"], "example_jp": "料理を作ります。", "example_romaji": "Ryouri o tsukurimasu.", "example_en": "I make a dish."}, {"id": "verb_021", "dict_kanji": "分かる", "dict_kana": "わかる", "dict_romaji": "wakaru", "polite_kanji": "分かります", "polite_kana": "わかります", "polite_romaji": "wakarimasu", "glosses": ["to understand", "to comprehend"], "example_jp": "日本語が分かります。", "example_romaji": "Nihongo ga wakarimasu.", "example_en": "I understand Japanese."}, {"id": "verb_022", "dict_kanji": "知る", "dict_kana": "しる", "dict_romaji": "shiru", "polite_kanji": "知ります", "polite_kana": "しります", "polite_romaji": "shirimasu", "glosses": ["to know", "to get to know"], "example_jp": "答えを知ります。", "example_romaji": "Kotae o shirimasu.", "example_en": "I get to know the answer."}, {"id": "verb_023", "dict_kanji": "思う", "dict_kana": "おもう", "dict_romaji": "omou", "polite_kanji": "思います", "polite_kana": "おもいます", "polite_romaji": "omoimasu", "glosses": ["to think", "to feel, to believe"], "example_jp": "そう思います。", "example_romaji": "Sou omoimasu.", "example_en": "I think so."}, {"id": "verb_024", "dict_kanji": "言う", "dict_kana": "いう", "dict_romaji": "iu", "polite_kanji": "言います", "polite_kana": "いいます", "polite_romaji": "iimasu", "glosses": ["to say", "to state"], "example_jp": "名前を言います。", "example_romaji": "Namae o iimasu.", "example_en": "I say my name."}, {"id": "verb_025", "dict_kanji": "出る", "dict_kana": "でる", "dict_romaji": "deru", "polite_kanji": "出ます", "polite_kana": "でます", "polite_romaji": "demasu", "glosses": ["to go out", "to leave", "to exit"], "example_jp": "家を出ます。", "example_romaji": "Ie o demasu.", "example_en": "I leave the house."}, {"id": "verb_026", "dict_kanji": "入る", "dict_kana": "はいる", "dict_romaji": "hairu", "polite_kanji": "入ります", "polite_kana": "はいります", "polite_romaji": "hairimasu", "glosses": ["to enter", "to go in"], "example_jp": "部屋に入ります。", "example_romaji": "Heya ni hairimasu.", "example_en": "I enter the room."}, {"id": "verb_027", "dict_kanji": "座る", "dict_kana": "すわる", "dict_romaji": "suwaru", "polite_kanji": "座ります", "polite_kana": "すわります", "polite_romaji": "suwarimasu", "glosses": ["to sit", "to take a seat"], "example_jp": "椅子に座ります。", "example_romaji": "Isu ni suwarimasu.", "example_en": "I sit on the chair."}, {"id": "verb_028", "dict_kanji": "立つ", "dict_kana": "たつ", "dict_romaji": "tatsu", "polite_kanji": "立ちます", "polite_kana": "たちます", "polite_romaji": "tachimasu", "glosses": ["to stand", "to get to one's feet"], "example_jp": "駅前に立ちます。", "example_romaji": "Ekimae ni tachimasu.", "example_en": "I stand in front of the station."}, {"id": "verb_029", "dict_kanji": "歩く", "dict_kana": "あるく", "dict_romaji": "aruku", "polite_kanji": "歩きます", "polite_kana": "あるきます", "polite_romaji": "arukimasu", "glosses": ["to walk", "to go on foot"], "example_jp": "公園を歩きます。", "example_romaji": "Kouen o arukimasu.", "example_en": "I walk in the park."}, {"id": "verb_030", "dict_kanji": "走る", "dict_kana": "はしる", "dict_romaji": "hashiru", "polite_kanji": "走ります", "polite_kana": "はしります", "polite_romaji": "hashirimasu", "glosses": ["to run", "to jog, to dash"], "example_jp": "毎朝、走ります。", "example_romaji": "Maiasa, hashirimasu.", "example_en": "I run every morning."}, {"id": "verb_031", "dict_kanji": "泳ぐ", "dict_kana": "およぐ", "dict_romaji": "oyogu", "polite_kanji": "泳ぎます", "polite_kana": "およぎます", "polite_romaji": "oyogimasu", "glosses": ["to swim", "to swim (in water)"], "example_jp": "海で泳ぎます。", "example_romaji": "Umi de oyogimasu.", "example_en": "I swim in the sea."}, {"id": "verb_032", "dict_kanji": "遊ぶ", "dict_kana": "あそぶ", "dict_romaji": "asobu", "polite_kanji": "遊びます", "polite_kana": "あそびます", "polite_romaji": "asobimasu", "glosses": ["to play", "to hang out"], "example_jp": "公園で遊びます。", "example_romaji": "Kouen de asobimasu.", "example_en": "I play in the park."}, {"id": "verb_033", "dict_kanji": "勉強する", "dict_kana": "べんきょうする", "dict_romaji": "benkyousuru", "polite_kanji": "勉強します", "polite_kana": "べんきょうします", "polite_romaji": "benkyoushimasu", "glosses": ["to study", "to hit the books"], "example_jp": "日本語を勉強します。", "example_romaji": "Nihongo o benkyoushimasu.", "example_en": "I study Japanese."}, {"id": "verb_034", "dict_kanji": "する", "dict_kana": "する", "dict_romaji": "suru", "polite_kanji": "します", "polite_kana": "します", "polite_romaji": "shimasu", "glosses": ["to do", "to perform (an action)"], "example_jp": "宿題をします。", "example_romaji": "Shukudai o shimasu.", "example_en": "I do homework."}, {"id": "verb_035", "dict_kanji": "ある", "dict_kana": "ある", "dict_romaji": "aru", "polite_kanji": "あります", "polite_kana": "あります", "polite_romaji": "arimasu", "glosses": ["to exist (things)", "to have"], "example_jp": "机の上に本があります。", "example_romaji": "Tsukue no ue ni hon ga arimasu.", "example_en": "There is a book on the desk."}, {"id": "verb_036", "dict_kanji": "いる", "dict_kana": "いる", "dict_romaji": "iru", "polite_kanji": "います", "polite_kana": "います", "polite_romaji": "imasu", "glosses": ["to exist (living things)", "to be"], "example_jp": "公園に猫がいます。", "example_romaji": "Kouen ni neko ga imasu.", "example_en": "There is a cat in the park."}, {"id": "verb_037", "dict_kanji": "できる", "dict_kana": "できる", "dict_romaji": "dekiru", "polite_kanji": "できます", "polite_kana": "できます", "polite_romaji": "dekimasu", "glosses": ["to be able to", "can do"], "example_jp": "日本語ができます。", "example_romaji": "Nihongo ga dekimasu.", "example_en": "I can speak Japanese."}, {"id": "verb_038", "dict_kanji": "持つ", "dict_kana": "もつ", "dict_romaji": "motsu", "polite_kanji": "持ちます", "polite_kana": "もちます", "polite_romaji": "mochimasu", "glosses": ["to hold", "to have", "to carry"], "example_jp": "かばんを持ちます。", "example_romaji": "Kaban o mochimasu.", "example_en": "I carry a bag."}, {"id": "verb_039", "dict_kanji": "あげる", "dict_kana": "あげる", "dict_romaji": "ageru", "polite_kanji": "あげます", "polite_kana": "あげます", "polite_romaji": "agemasu", "glosses": ["to give (to others)", "to present (a gift)"], "example_jp": "友達にプレゼントをあげます。", "example_romaji": "Tomodachi ni purezento o agemasu.", "example_en": "I give a present to my friend."}, {"id": "verb_040", "dict_kanji": "もらう", "dict_kana": "もらう", "dict_romaji": "morau", "polite_kanji": "もらいます", "polite_kana": "もらいます", "polite_romaji": "moraimasu", "glosses": ["to receive", "to be given"], "example_jp": "友達からプレゼントをもらいます。", "example_romaji": "Tomodachi kara purezento o moraimasu.", "example_en": "I receive a present from my friend."}, {"id": "verb_041", "dict_kanji": "くれる", "dict_kana": "くれる", "dict_romaji": "kureru", "polite_kanji": "くれます", "polite_kana": "くれます", "polite_romaji": "kuremasu", "glosses": ["to give (to me)", "to give me something"], "example_jp": "友達がお金をくれます。", "example_romaji": "Tomodachi ga okane o kuremasu.", "example_en": "My friend gives me money."}, {"id": "verb_042", "dict_kanji": "貸す", "dict_kana": "かす", "dict_romaji": "kasu", "polite_kanji": "貸します", "polite_kana": "かします", "polite_romaji": "kashimasu", "glosses": ["to lend", "to loan"], "example_jp": "友達にお金を貸します。", "example_romaji": "Tomodachi ni okane o kashimasu.", "example_en": "I lend money to my friend."}, {"id": "verb_043", "dict_kanji": "借りる", "dict_kana": "かりる", "dict_romaji": "kariru", "polite_kanji": "借ります", "polite_kana": "かります", "polite_romaji": "karimasu", "glosses": ["to borrow", "to take out a loan of"], "example_jp": "友達にお金を借ります。", "example_romaji": "Tomodachi ni okane o karimasu.", "example_en": "I borrow money from my friend."}, {"id": "verb_044", "dict_kanji": "教える", "dict_kana": "おしえる", "dict_romaji": "oshieru", "polite_kanji": "教えます", "polite_kana": "おしえます", "polite_romaji": "oshiemasu", "glosses": ["to teach", "to tell", "to inform"], "example_jp": "子供に日本語を教えます。", "example_romaji": "Kodomo ni nihongo o oshiemasu.", "example_en": "I teach Japanese to the child."}, {"id": "verb_045", "dict_kanji": "習う", "dict_kana": "ならう", "dict_romaji": "narau", "polite_kanji": "習います", "polite_kana": "ならいます", "polite_romaji": "naraimasu", "glosses": ["to learn (from someone)", "to take lessons in"], "example_jp": "先生から日本語を習います。", "example_romaji": "Sensei kara nihongo o naraimasu.", "example_en": "I learn Japanese from the teacher."}, {"id": "verb_046", "dict_kanji": "送る", "dict_kana": "おくる", "dict_romaji": "okuru", "polite_kanji": "送ります", "polite_kana": "おくります", "polite_romaji": "okurimasu", "glosses": ["to send", "to mail"], "example_jp": "手紙を送ります。", "example_romaji": "Tegami o okurimasu.", "example_en": "I send a letter."}, {"id": "verb_047", "dict_kanji": "着く", "dict_kana": "つく", "dict_romaji": "tsuku", "polite_kanji": "着きます", "polite_kana": "つきます", "polite_romaji": "tsukimasu", "glosses": ["to arrive", "to reach (a destination)"], "example_jp": "駅に着きます。", "example_romaji": "Eki ni tsukimasu.", "example_en": "I arrive at the station."}, {"id": "verb_048", "dict_kanji": "開ける", "dict_kana": "あける", "dict_romaji": "akeru", "polite_kanji": "開けます", "polite_kana": "あけます", "polite_romaji": "akemasu", "glosses": ["to open (something)", "to unlock, to open up"], "example_jp": "窓を開けます。", "example_romaji": "Mado o akemasu.", "example_en": "I open the window."}, {"id": "verb_049", "dict_kanji": "閉める", "dict_kana": "しめる", "dict_romaji": "shimeru", "polite_kanji": "閉めます", "polite_kana": "しめます", "polite_romaji": "shimemasu", "glosses": ["to close (something)", "to shut"], "example_jp": "窓を閉めます。", "example_romaji": "Mado o shimemasu.", "example_en": "I close the window."}, {"id": "verb_050", "dict_kanji": "消す", "dict_kana": "けす", "dict_romaji": "kesu", "polite_kanji": "消します", "polite_kana": "けします", "polite_romaji": "keshimasu", "glosses": ["to erase", "to turn off"], "example_jp": "電気を消します。", "example_romaji": "Denki o keshimasu.", "example_en": "I turn off the light."}, {"id": "verb_051", "dict_kanji": "つける", "dict_kana": "つける", "dict_romaji": "tsukeru", "polite_kanji": "つけます", "polite_kana": "つけます", "polite_romaji": "tsukemasu", "glosses": ["to turn on", "to attach"], "example_jp": "電気をつけます。", "example_romaji": "Denki o tsukemasu.", "example_en": "I turn on the light."}, {"id": "verb_052", "dict_kanji": "忘れる", "dict_kana": "わすれる", "dict_romaji": "wasureru", "polite_kanji": "忘れます", "polite_kana": "わすれます", "polite_romaji": "wasuremasu", "glosses": ["to forget", "to leave behind (mentally)"], "example_jp": "名前を忘れます。", "example_romaji": "Namae o wasuremasu.", "example_en": "I forget the name."}, {"id": "verb_053", "dict_kanji": "覚える", "dict_kana": "おぼえる", "dict_romaji": "oboeru", "polite_kanji": "覚えます", "polite_kana": "おぼえます", "polite_romaji": "oboemasu", "glosses": ["to memorize", "to remember"], "example_jp": "言葉を覚えます。", "example_romaji": "Kotoba o oboemasu.", "example_en": "I memorize words."}, {"id": "verb_054", "dict_kanji": "探す", "dict_kana": "さがす", "dict_romaji": "sagasu", "polite_kanji": "探します", "polite_kana": "さがします", "polite_romaji": "sagashimasu", "glosses": ["to look for", "to search"], "example_jp": "財布を探します。", "example_romaji": "Saifu o sagashimasu.", "example_en": "I look for my wallet."}, {"id": "verb_055", "dict_kanji": "見つける", "dict_kana": "みつける", "dict_romaji": "mitsukeru", "polite_kanji": "見つけます", "polite_kana": "みつけます", "polite_romaji": "mitsukemasu", "glosses": ["to find", "to locate"], "example_jp": "財布を見つけます。", "example_romaji": "Saifu o mitsukemasu.", "example_en": "I find my wallet."}, {"id": "verb_056", "dict_kanji": "決める", "dict_kana": "きめる", "dict_romaji": "kimeru", "polite_kanji": "決めます", "polite_kana": "きめます", "polite_romaji": "kimemasu", "glosses": ["to decide", "to settle on"], "example_jp": "場所を決めます。", "example_romaji": "Basho o kimemasu.", "example_en": "I decide on the place."}, {"id": "verb_057", "dict_kanji": "選ぶ", "dict_kana": "えらぶ", "dict_romaji": "erabu", "polite_kanji": "選びます", "polite_kana": "えらびます", "polite_romaji": "erabimasu", "glosses": ["to choose", "to select"], "example_jp": "服を選びます。", "example_romaji": "Fuku o erabimasu.", "example_en": "I choose clothes."}, {"id": "verb_058", "dict_kanji": "洗う", "dict_kana": "あらう", "dict_romaji": "arau", "polite_kanji": "洗います", "polite_kana": "あらいます", "polite_romaji": "araimasu", "glosses": ["to wash", "to rinse"], "example_jp": "手を洗います。", "example_romaji": "Te o araimasu.", "example_en": "I wash my hands."}, {"id": "verb_059", "dict_kanji": "掃除する", "dict_kana": "そうじする", "dict_romaji": "soujisuru", "polite_kanji": "掃除します", "polite_kana": "そうじします", "polite_romaji": "soujishimasu", "glosses": ["to clean", "to tidy up"], "example_jp": "部屋を掃除します。", "example_romaji": "Heya o soujishimasu.", "example_en": "I clean the room."}, {"id": "verb_060", "dict_kanji": "手伝う", "dict_kana": "てつだう", "dict_romaji": "tetsudau", "polite_kanji": "手伝います", "polite_kana": "てつだいます", "polite_romaji": "tetsudaimasu", "glosses": ["to help", "to assist"], "example_jp": "友達を手伝います。", "example_romaji": "Tomodachi o tetsudaimasu.", "example_en": "I help my friend."}, {"id": "verb_061", "dict_kanji": "呼ぶ", "dict_kana": "よぶ", "dict_romaji": "yobu", "polite_kanji": "呼びます", "polite_kana": "よびます", "polite_romaji": "yobimasu", "glosses": ["to call (someone)", "to summon"], "example_jp": "友達を呼びます。", "example_romaji": "Tomodachi o yobimasu.", "example_en": "I call my friend."}, {"id": "verb_062", "dict_kanji": "泣く", "dict_kana": "なく", "dict_romaji": "naku", "polite_kanji": "泣きます", "polite_kana": "なきます", "polite_romaji": "nakimasu", "glosses": ["to cry", "to weep"], "example_jp": "子供が泣きます。", "example_romaji": "Kodomo ga nakimasu.", "example_en": "The child cries."}, {"id": "verb_063", "dict_kanji": "笑う", "dict_kana": "わらう", "dict_romaji": "warau", "polite_kanji": "笑います", "polite_kana": "わらいます", "polite_romaji": "waraimasu", "glosses": ["to laugh", "to smile"], "example_jp": "友達が笑います。", "example_romaji": "Tomodachi ga waraimasu.", "example_en": "My friend laughs."}, {"id": "verb_064", "dict_kanji": "怒る", "dict_kana": "おこる", "dict_romaji": "okoru", "polite_kanji": "怒ります", "polite_kana": "おこります", "polite_romaji": "okorimasu", "glosses": ["to get angry", "to become upset"], "example_jp": "先生が怒ります。", "example_romaji": "Sensei ga okorimasu.", "example_en": "The teacher gets angry."}, {"id": "verb_065", "dict_kanji": "驚く", "dict_kana": "おどろく", "dict_romaji": "odoroku", "polite_kanji": "驚きます", "polite_kana": "おどろきます", "polite_romaji": "odorokimasu", "glosses": ["to be surprised", "to be startled"], "example_jp": "私は驚きます。", "example_romaji": "Watashi wa odorokimasu.", "example_en": "I am surprised."}, {"id": "verb_066", "dict_kanji": "疲れる", "dict_kana": "つかれる", "dict_romaji": "tsukareru", "polite_kanji": "疲れます", "polite_kana": "つかれます", "polite_romaji": "tsukaremasu", "glosses": ["to get tired", "to become exhausted"], "example_jp": "私は疲れます。", "example_romaji": "Watashi wa tsukaremasu.", "example_en": "I get tired."}, {"id": "verb_067", "dict_kanji": "太る", "dict_kana": "ふとる", "dict_romaji": "futoru", "polite_kanji": "太ります", "polite_kana": "ふとります", "polite_romaji": "futorimasu", "glosses": ["to gain weight", "to put on weight"], "example_jp": "最近、太ります。", "example_romaji": "Saikin, futorimasu.", "example_en": "I've been gaining weight recently."}, {"id": "verb_068", "dict_kanji": "痩せる", "dict_kana": "やせる", "dict_romaji": "yaseru", "polite_kanji": "痩せます", "polite_kana": "やせます", "polite_romaji": "yasemasu", "glosses": ["to lose weight", "to slim down"], "example_jp": "運動して痩せます。", "example_romaji": "Undou shite yasemasu.", "example_en": "I exercise and lose weight."}, {"id": "verb_069", "dict_kanji": "死ぬ", "dict_kana": "しぬ", "dict_romaji": "shinu", "polite_kanji": "死にます", "polite_kana": "しにます", "polite_romaji": "shinimasu", "glosses": ["to die", "to pass away"], "example_jp": "人はいつか死にます。", "example_romaji": "Hito wa itsuka shinimasu.", "example_en": "People die someday."}, {"id": "verb_070", "dict_kanji": "住む", "dict_kana": "すむ", "dict_romaji": "sumu", "polite_kanji": "住みます", "polite_kana": "すみます", "polite_romaji": "sumimasu", "glosses": ["to live", "to reside"], "example_jp": "東京に住みます。", "example_romaji": "Toukyou ni sumimasu.", "example_en": "I live in Tokyo."}, {"id": "verb_071", "dict_kanji": "始まる", "dict_kana": "はじまる", "dict_romaji": "hajimaru", "polite_kanji": "始まります", "polite_kana": "はじまります", "polite_romaji": "hajimarimasu", "glosses": ["to begin (by itself)", "to get underway"], "example_jp": "授業が始まります。", "example_romaji": "Jugyou ga hajimarimasu.", "example_en": "Class begins."}, {"id": "verb_072", "dict_kanji": "始める", "dict_kana": "はじめる", "dict_romaji": "hajimeru", "polite_kanji": "始めます", "polite_kana": "はじめます", "polite_romaji": "hajimemasu", "glosses": ["to begin (something)", "to start (something)"], "example_jp": "勉強を始めます。", "example_romaji": "Benkyou o hajimemasu.", "example_en": "I begin studying."}, {"id": "verb_073", "dict_kanji": "終わる", "dict_kana": "おわる", "dict_romaji": "owaru", "polite_kanji": "終わります", "polite_kana": "おわります", "polite_romaji": "owarimasu", "glosses": ["to end", "to finish"], "example_jp": "授業が終わります。", "example_romaji": "Jugyou ga owarimasu.", "example_en": "Class ends."}, {"id": "verb_074", "dict_kanji": "変わる", "dict_kana": "かわる", "dict_romaji": "kawaru", "polite_kanji": "変わります", "polite_kana": "かわります", "polite_romaji": "kawarimasu", "glosses": ["to change (by itself)", "to shift, to transform"], "example_jp": "天気が変わります。", "example_romaji": "Tenki ga kawarimasu.", "example_en": "The weather changes."}, {"id": "verb_075", "dict_kanji": "続く", "dict_kana": "つづく", "dict_romaji": "tsuzuku", "polite_kanji": "続きます", "polite_kana": "つづきます", "polite_romaji": "tsuzukimasu", "glosses": ["to continue (by itself)", "to go on"], "example_jp": "雨が続きます。", "example_romaji": "Ame ga tsuzukimasu.", "example_en": "The rain continues."}, {"id": "verb_076", "dict_kanji": "続ける", "dict_kana": "つづける", "dict_romaji": "tsuzukeru", "polite_kanji": "続けます", "polite_kana": "つづけます", "polite_romaji": "tsuzukemasu", "glosses": ["to continue (something)", "to keep doing"], "example_jp": "勉強を続けます。", "example_romaji": "Benkyou o tsuzukemasu.", "example_en": "I continue studying."}, {"id": "verb_077", "dict_kanji": "上がる", "dict_kana": "あがる", "dict_romaji": "agaru", "polite_kanji": "上がります", "polite_kana": "あがります", "polite_romaji": "agarimasu", "glosses": ["to go up", "to rise"], "example_jp": "値段が上がります。", "example_romaji": "Nedan ga agarimasu.", "example_en": "The price goes up."}, {"id": "verb_078", "dict_kanji": "下がる", "dict_kana": "さがる", "dict_romaji": "sagaru", "polite_kanji": "下がります", "polite_kana": "さがります", "polite_romaji": "sagarimasu", "glosses": ["to go down", "to fall"], "example_jp": "値段が下がります。", "example_romaji": "Nedan ga sagarimasu.", "example_en": "The price goes down."}, {"id": "verb_079", "dict_kanji": "泊まる", "dict_kana": "とまる", "dict_romaji": "tomaru", "polite_kanji": "泊まります", "polite_kana": "とまります", "polite_romaji": "tomarimasu", "glosses": ["to stay overnight", "to lodge"], "example_jp": "ホテルに泊まります。", "example_romaji": "Hoteru ni tomarimasu.", "example_en": "I stay overnight at a hotel."}, {"id": "verb_080", "dict_kanji": "止める", "dict_kana": "とめる", "dict_romaji": "tomeru", "polite_kanji": "止めます", "polite_kana": "とめます", "polite_romaji": "tomemasu", "glosses": ["to stop (something)", "to park"], "example_jp": "車を止めます。", "example_romaji": "Kuruma o tomemasu.", "example_en": "I park the car."}, {"id": "verb_081", "dict_kanji": "乗る", "dict_kana": "のる", "dict_romaji": "noru", "polite_kanji": "乗ります", "polite_kana": "のります", "polite_romaji": "norimasu", "glosses": ["to ride", "to get on"], "example_jp": "電車に乗ります。", "example_romaji": "Densha ni norimasu.", "example_en": "I get on the train."}, {"id": "verb_082", "dict_kanji": "降りる", "dict_kana": "おりる", "dict_romaji": "oriru", "polite_kanji": "降ります", "polite_kana": "おります", "polite_romaji": "orimasu", "glosses": ["to get off", "to get down"], "example_jp": "駅で降ります。", "example_romaji": "Eki de orimasu.", "example_en": "I get off at the station."}, {"id": "verb_083", "dict_kanji": "渡る", "dict_kana": "わたる", "dict_romaji": "wataru", "polite_kanji": "渡ります", "polite_kana": "わたります", "polite_romaji": "watarimasu", "glosses": ["to cross", "to go across"], "example_jp": "道を渡ります。", "example_romaji": "Michi o watarimasu.", "example_en": "I cross the street."}, {"id": "verb_084", "dict_kanji": "渡す", "dict_kana": "わたす", "dict_romaji": "watasu", "polite_kanji": "渡します", "polite_kana": "わたします", "polite_romaji": "watashimasu", "glosses": ["to hand over", "to pass (something) to"], "example_jp": "手紙を渡します。", "example_romaji": "Tegami o watashimasu.", "example_en": "I hand over the letter."}, {"id": "verb_085", "dict_kanji": "触る", "dict_kana": "さわる", "dict_romaji": "sawaru", "polite_kanji": "触ります", "polite_kana": "さわります", "polite_romaji": "sawarimasu", "glosses": ["to touch", "to feel (with the hand)"], "example_jp": "猫を触ります。", "example_romaji": "Neko o sawarimasu.", "example_en": "I touch the cat."}, {"id": "verb_086", "dict_kanji": "押す", "dict_kana": "おす", "dict_romaji": "osu", "polite_kanji": "押します", "polite_kana": "おします", "polite_romaji": "oshimasu", "glosses": ["to push", "to press"], "example_jp": "ボタンを押します。", "example_romaji": "Botan o oshimasu.", "example_en": "I push the button."}, {"id": "verb_087", "dict_kanji": "引く", "dict_kana": "ひく", "dict_romaji": "hiku", "polite_kanji": "引きます", "polite_kana": "ひきます", "polite_romaji": "hikimasu", "glosses": ["to pull", "to tug"], "example_jp": "ドアを引きます。", "example_romaji": "Doa o hikimasu.", "example_en": "I pull the door."}, {"id": "verb_088", "dict_kanji": "投げる", "dict_kana": "なげる", "dict_romaji": "nageru", "polite_kanji": "投げます", "polite_kana": "なげます", "polite_romaji": "nagemasu", "glosses": ["to throw", "to hurl"], "example_jp": "ボールを投げます。", "example_romaji": "Booru o nagemasu.", "example_en": "I throw the ball."}, {"id": "verb_089", "dict_kanji": "取る", "dict_kana": "とる", "dict_romaji": "toru", "polite_kanji": "取ります", "polite_kana": "とります", "polite_romaji": "torimasu", "glosses": ["to take", "to pick up"], "example_jp": "かばんを取ります。", "example_romaji": "Kaban o torimasu.", "example_en": "I take my bag."}, {"id": "verb_090", "dict_kanji": "撮る", "dict_kana": "とる", "dict_romaji": "toru", "polite_kanji": "撮ります", "polite_kana": "とります", "polite_romaji": "torimasu", "glosses": ["to take (a photo)", "to shoot (a picture)"], "example_jp": "写真を撮ります。", "example_romaji": "Shashin o torimasu.", "example_en": "I take a photo."}, {"id": "verb_091", "dict_kanji": "洗濯する", "dict_kana": "せんたくする", "dict_romaji": "sentakusuru", "polite_kanji": "洗濯します", "polite_kana": "せんたくします", "polite_romaji": "sentakushimasu", "glosses": ["to do laundry", "to wash clothes"], "example_jp": "服を洗濯します。", "example_romaji": "Fuku o sentakushimasu.", "example_en": "I do laundry with my clothes."}, {"id": "verb_092", "dict_kanji": "料理する", "dict_kana": "りょうりする", "dict_romaji": "ryourisuru", "polite_kanji": "料理します", "polite_kana": "りょうりします", "polite_romaji": "ryourishimasu", "glosses": ["to cook", "to prepare food"], "example_jp": "晩ご飯を料理します。", "example_romaji": "Bangohan o ryourishimasu.", "example_en": "I cook dinner."}, {"id": "verb_093", "dict_kanji": "運転する", "dict_kana": "うんてんする", "dict_romaji": "untensuru", "polite_kanji": "運転します", "polite_kana": "うんてんします", "polite_romaji": "untenshimasu", "glosses": ["to drive", "to operate (a vehicle)"], "example_jp": "車を運転します。", "example_romaji": "Kuruma o untenshimasu.", "example_en": "I drive a car."}, {"id": "verb_094", "dict_kanji": "電話する", "dict_kana": "でんわする", "dict_romaji": "denwasuru", "polite_kanji": "電話します", "polite_kana": "でんわします", "polite_romaji": "denwashimasu", "glosses": ["to make a phone call", "to call (by phone)"], "example_jp": "友達に電話します。", "example_romaji": "Tomodachi ni denwashimasu.", "example_en": "I call my friend on the phone."}, {"id": "verb_095", "dict_kanji": "結婚する", "dict_kana": "けっこんする", "dict_romaji": "kekkonsuru", "polite_kanji": "結婚します", "polite_kana": "けっこんします", "polite_romaji": "kekkonshimasu", "glosses": ["to marry", "to get married"], "example_jp": "来年、結婚します。", "example_romaji": "Rainen, kekkonshimasu.", "example_en": "I will get married next year."}, {"id": "verb_096", "dict_kanji": "心配する", "dict_kana": "しんぱいする", "dict_romaji": "shinpaisuru", "polite_kanji": "心配します", "polite_kana": "しんぱいします", "polite_romaji": "shinpaishimasu", "glosses": ["to worry", "to be anxious about"], "example_jp": "将来を心配します。", "example_romaji": "Shourai o shinpaishimasu.", "example_en": "I worry about the future."}, {"id": "verb_097", "dict_kanji": "我慢する", "dict_kana": "がまんする", "dict_romaji": "gamansuru", "polite_kanji": "我慢します", "polite_kana": "がまんします", "polite_romaji": "gamanshimasu", "glosses": ["to endure", "to put up with"], "example_jp": "少し我慢します。", "example_romaji": "Sukoshi gamanshimasu.", "example_en": "I put up with it a little."}, {"id": "verb_098", "dict_kanji": "治る", "dict_kana": "なおる", "dict_romaji": "naoru", "polite_kanji": "治ります", "polite_kana": "なおります", "polite_romaji": "naorimasu", "glosses": ["to get better", "to heal"], "example_jp": "病気が治ります。", "example_romaji": "Byouki ga naorimasu.", "example_en": "The illness gets better."}, {"id": "verb_099", "dict_kanji": "壊れる", "dict_kana": "こわれる", "dict_romaji": "kowareru", "polite_kanji": "壊れます", "polite_kana": "こわれます", "polite_romaji": "kowaremasu", "glosses": ["to break (by itself)", "to become broken"], "example_jp": "時計が壊れます。", "example_romaji": "Tokei ga kowaremasu.", "example_en": "The clock breaks."}, {"id": "verb_100", "dict_kanji": "落ちる", "dict_kana": "おちる", "dict_romaji": "ochiru", "polite_kanji": "落ちます", "polite_kana": "おちます", "polite_romaji": "ochimasu", "glosses": ["to fall", "to drop"], "example_jp": "本が机から落ちます。", "example_romaji": "Hon ga tsukue kara ochimasu.", "example_en": "The book falls from the desk."}];
+
+const STORAGE_KEY = "jp-vocab-quiz-state";
+const BOX_COLORS = ["var(--box1)","var(--box2)","var(--box3)","var(--box4)","var(--box5)"];
+
+/* ---------------------------------------------------------------------
+   Build a unified word list. Each word carries category-appropriate
+   display forms so the rest of the app doesn't need to branch on type.
+--------------------------------------------------------------------- */
+function buildWords() {
+  const words = [];
+  for (const a of ADJECTIVES) {
+    words.push({
+      id: a.id, category: "adjective",
+      kanjiForms: [a.kanji], kanaForms: [a.kana], romajiForms: [a.romaji],
+      glosses: a.glosses,
+      promptKanji: a.kanji, promptKana: a.kana, promptRomaji: a.romaji,
+      example_jp: a.example_jp, example_romaji: a.example_romaji, example_en: a.example_en
+    });
+  }
+  for (const n of NOUNS) {
+    words.push({
+      id: n.id, category: "noun",
+      kanjiForms: [n.kanji], kanaForms: [n.kana], romajiForms: [n.romaji],
+      glosses: n.glosses,
+      promptKanji: n.kanji, promptKana: n.kana, promptRomaji: n.romaji,
+      example_jp: n.example_jp, example_romaji: n.example_romaji, example_en: n.example_en
+    });
+  }
+  for (const v of VERBS) {
+    words.push({
+      id: v.id, category: "verb",
+      kanjiForms: [v.dict_kanji, v.polite_kanji], kanaForms: [v.dict_kana, v.polite_kana],
+      romajiForms: [v.dict_romaji, v.polite_romaji],
+      glosses: v.glosses,
+      // verbs are always PROMPTED/displayed in polite form, per spec
+      promptKanji: v.polite_kanji, promptKana: v.polite_kana, promptRomaji: v.polite_romaji,
+      example_jp: v.example_jp, example_romaji: v.example_romaji, example_en: v.example_en
+    });
+  }
+  return words;
+}
+const WORDS = buildWords();
+const WORDS_BY_ID = Object.fromEntries(WORDS.map(w => [w.id, w]));
+
+/* ---------------------------------------------------------------------
+   Persistence
+--------------------------------------------------------------------- */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { console.warn("Failed to load state", e); }
+  return { reviewState: {}, unknownWords: {} };
+}
+let STATE = loadState();
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+}
+
+function getUnit(wordId, direction) {
+  const key = wordId + ":" + direction;
+  if (!STATE.reviewState[key]) {
+    const w = WORDS_BY_ID[wordId];
+    STATE.reviewState[key] = {
+      wordId, category: w.category, direction,
+      box: 1, correctCount: 0, incorrectCount: 0, mastered: false, lastSeenAt: null
+    };
+  }
+  return STATE.reviewState[key];
+}
+function peekUnit(wordId, direction) {
+  // read-only accessor that doesn't create/persist a state entry
+  const key = wordId + ":" + direction;
+  return STATE.reviewState[key] || { box: 1, mastered: false };
+}
+
+/* ---------------------------------------------------------------------
+   Romaji / kana normalization + fuzzy matching (spec section 7)
+--------------------------------------------------------------------- */
+function normalizeRomaji(input) {
+  let s = (input || "").toLowerCase().trim();
+  s = s.replace(/[’'\-]/g, "");
+  const macronMap = { "ā":"aa","ī":"ii","ū":"uu","ē":"ee","ō":"oo","â":"aa","î":"ii","û":"uu","ê":"ee","ô":"oo" };
+  s = s.replace(/[āīūēōâîûêô]/g, ch => macronMap[ch] || ch);
+  // canonical long-vowel sentinels (ou and oo both mean a long "o"; uu means long "u")
+  s = s.replace(/ou/g, "").replace(/oo/g, "");
+  s = s.replace(/uu/g, "");
+  // 3-letter Kunrei digraphs -> Hepburn, before the 2-letter pass
+  const threeLetter = [
+    [/sya/g,"sha"],[/syu/g,"shu"],[/syo/g,"sho"],
+    [/tya/g,"cha"],[/tyu/g,"chu"],[/tyo/g,"cho"],
+    [/zya/g,"ja"],[/zyu/g,"ju"],[/zyo/g,"jo"]
+  ];
+  for (const [re, rep] of threeLetter) s = s.replace(re, rep);
+  // 2-letter digraphs -> Hepburn. "hu" is guarded so it doesn't corrupt shu/chu.
+  s = s.replace(/(?<![sc])hu/g, "fu");
+  s = s.replace(/si/g, "shi");
+  s = s.replace(/ti/g, "chi");
+  s = s.replace(/tu/g, "tsu");
+  s = s.replace(/di/g, "ji");
+  s = s.replace(/zi/g, "ji");
+  s = s.replace(/du/g, "zu");
+  return s;
+}
+
+function hiraganaNormalize(str) {
+  // Convert katakana to hiragana (standard 0x60 code-point offset); everything
+  // else (hiragana, the chōonpu "ー", punctuation) passes through unchanged.
+  return (str || "").trim().split("").map(ch => {
+    const code = ch.codePointAt(0);
+    if (code >= 0x30A1 && code <= 0x30F6) return String.fromCodePoint(code - 0x60);
+    return ch;
+  }).join("");
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function editTolerance(len) {
+  // Short strings get zero slack (a 1-letter edit on a 3-letter word usually
+  // changes it into a different real word, e.g. "iku" vs "iru", "big" vs "bug").
+  if (len <= 4) return 0;
+  if (len <= 8) return 1;
+  return 2;
+}
+
+function containsKanji(s) { return /[一-鿿]/.test(s); }
+function containsKana(s) { return /[぀-ヿ]/.test(s); }
+
+function matchJapaneseAnswer(input, word) {
+  const trimmed = (input || "").trim();
+  if (!trimmed) return false;
+  if (containsKanji(trimmed)) {
+    return word.kanjiForms.some(k => k && k.trim() === trimmed);
+  }
+  if (containsKana(trimmed)) {
+    const normInput = hiraganaNormalize(trimmed);
+    return word.kanaForms.some(k => k && hiraganaNormalize(k) === normInput);
+  }
+  // romaji
+  const normInput = normalizeRomaji(trimmed);
+  return word.romajiForms.some(r => {
+    if (!r) return false;
+    const normTarget = normalizeRomaji(r);
+    if (normInput === normTarget) return true;
+    return levenshtein(normInput, normTarget) <= editTolerance(normTarget.length);
+  });
+}
+
+function normalizeGlossText(s) {
+  let t = (s || "").toLowerCase().trim();
+  t = t.replace(/^to\s+/, "");
+  t = t.replace(/^(a|an|the)\s+/, "");
+  t = t.replace(/[.!?,;:]+$/, "");
+  t = t.replace(/\s+/g, " ").trim();
+  return t;
+}
+
+function matchEnglishAnswer(input, glosses) {
+  const normInput = normalizeGlossText(input);
+  if (!normInput) return false;
+  for (const gloss of glosses) {
+    const normGloss = normalizeGlossText(gloss);
+    if (normInput === normGloss) return true;
+    if (levenshtein(normInput, normGloss) <= editTolerance(normGloss.length)) return true;
+    if (normGloss.includes(" ") || normInput.includes(" ")) {
+      const setA = normInput.split(" ").filter(Boolean).sort().join(" ");
+      const setB = normGloss.split(" ").filter(Boolean).sort().join(" ");
+      if (setA === setB) return true;
+    }
+  }
+  return false;
+}
+
+/* ---------------------------------------------------------------------
+   Leitner engine (spec section 5)
+--------------------------------------------------------------------- */
+const ALL_UNIT_KEYS = [];
+for (const w of WORDS) {
+  ALL_UNIT_KEYS.push(w.id + ":E2J");
+  ALL_UNIT_KEYS.push(w.id + ":J2E");
+}
+
+function unitWeight(unitKey) {
+  const [wordId, direction] = unitKey.split(":");
+  const u = peekUnit(wordId, direction);
+  if (u.mastered) return 0.2;
+  return 6 - u.box;
+}
+
+function weightedSample(pool, excludeSet) {
+  const candidates = pool.filter(k => !excludeSet.has(k));
+  if (candidates.length === 0) return null;
+  const weights = candidates.map(unitWeight);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < candidates.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return candidates[i];
+  }
+  return candidates[candidates.length - 1];
+}
+
+let sessionQueue = [];
+function ensureQueue(minLen) {
+  minLen = minLen || 15;
+  while (sessionQueue.length < minLen) {
+    const inQueue = new Set(sessionQueue);
+    const pick = weightedSample(ALL_UNIT_KEYS, inQueue);
+    if (!pick) break; // pool exhausted (shouldn't happen with 600 units)
+    sessionQueue.push(pick);
+  }
+}
+function popNextQuestion() {
+  ensureQueue();
+  return sessionQueue.shift();
+}
+function requeueAfterMiss(unitKey) {
+  const insertIdx = Math.min(sessionQueue.length, 2 + Math.floor(Math.random() * 3));
+  sessionQueue.splice(insertIdx, 0, unitKey);
+}
+
+function recordAnswer(wordId, direction, correct) {
+  const unit = getUnit(wordId, direction);
+  unit.lastSeenAt = new Date().toISOString();
+  if (correct) {
+    unit.correctCount += 1;
+    if (unit.box >= 5) {
+      unit.mastered = true;
+    } else {
+      unit.box = Math.min(unit.box + 1, 5);
+    }
+  } else {
+    unit.incorrectCount += 1;
+    unit.box = 1;
+    unit.mastered = false;
+    addUnknownWord(wordId, direction);
+  }
+  saveState();
+}
+
+function addUnknownWord(wordId, direction) {
+  const w = WORDS_BY_ID[wordId];
+  const existing = STATE.unknownWords[wordId];
+  if (existing) {
+    if (!existing.missedDirections.includes(direction)) existing.missedDirections.push(direction);
+  } else {
+    STATE.unknownWords[wordId] = {
+      id: wordId,
+      category: w.category,
+      kanji: w.promptKanji,
+      kana: w.promptKana,
+      romaji: w.promptRomaji,
+      firstMissedAt: new Date().toISOString(),
+      missedDirections: [direction]
+    };
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Quiz UI
+--------------------------------------------------------------------- */
+let currentQuestion = null; // { wordId, direction }
+let batchAnswers = []; // array of true/false, length up to 5, for the current batch
+let awaitingContinue = false;
+
+function startNextQuestion() {
+  const unitKey = popNextQuestion();
+  const [wordId, direction] = unitKey.split(":");
+  currentQuestion = { wordId, direction };
+  awaitingContinue = false;
+  renderQuiz();
+}
+
+function renderBatchProgress() {
+  const el = document.getElementById("batchProgress");
+  el.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    if (i < batchAnswers.length) {
+      dot.className += batchAnswers[i] ? " done-correct" : " done-incorrect";
+    } else if (i === batchAnswers.length) {
+      dot.className += " current";
+    }
+    el.appendChild(dot);
+  }
+}
+
+function renderStats() {
+  const units = Object.values(STATE.reviewState);
+  const totalAnswered = units.reduce((s, u) => s + u.correctCount + u.incorrectCount, 0);
+  const totalCorrect = units.reduce((s, u) => s + u.correctCount, 0);
+  const accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+  const masteredCount = units.filter(u => u.mastered).length;
+
+  const grid = document.getElementById("statsGrid");
+  grid.innerHTML = `
+    <div class="stat-box"><div class="num">${totalAnswered}</div><div class="label">answered</div></div>
+    <div class="stat-box"><div class="num">${accuracy}%</div><div class="label">accuracy</div></div>
+    <div class="stat-box"><div class="num">${masteredCount}/600</div><div class="label">mastered</div></div>
+  `;
+
+  const boxCounts = [0,0,0,0,0];
+  for (const key of ALL_UNIT_KEYS) {
+    const [wordId, direction] = key.split(":");
+    const u = peekUnit(wordId, direction);
+    const idx = Math.min(Math.max(u.box, 1), 5) - 1;
+    boxCounts[idx]++;
+  }
+  const dist = document.getElementById("boxDist");
+  dist.innerHTML = boxCounts.map((c, i) => {
+    const pct = (c / ALL_UNIT_KEYS.length) * 100;
+    return `<span style="width:${pct}%; background:${BOX_COLORS[i]}" title="Box ${i+1}: ${c}"></span>`;
+  }).join("");
+
+  document.getElementById("unknownCount").textContent = Object.keys(STATE.unknownWords).length;
+}
+
+function categoryLabel(cat) {
+  return cat === "adjective" ? "adjective" : cat === "noun" ? "noun" : "verb";
+}
+
+function renderQuiz() {
+  renderBatchProgress();
+  renderStats();
+  const card = document.getElementById("quizCard");
+  if (!currentQuestion) { startNextQuestion(); return; }
+
+  const w = WORDS_BY_ID[currentQuestion.wordId];
+  const direction = currentQuestion.direction;
+
+  let promptLabel, promptText, sentenceHtml;
+  if (direction === "E2J") {
+    promptLabel = "English &rarr; Japanese";
+    promptText = w.glosses.join(", ");
+    sentenceHtml = w.example_en ? `<div class="prompt-sentence">${escapeHtml(w.example_en)}</div>` : "";
+  } else {
+    promptLabel = "Japanese &rarr; English";
+    promptText = w.promptKana + (w.promptKanji && w.promptKanji !== w.promptKana ? "  (" + w.promptKanji + ")" : "");
+    sentenceHtml = w.example_jp
+      ? `<div class="prompt-sentence">${escapeHtml(w.example_jp)}<span class="romaji">${escapeHtml(w.example_romaji || "")}</span></div>`
+      : "";
+  }
+
+  card.innerHTML = `
+    <div class="meta-row">
+      <span class="pill">${categoryLabel(w.category)}</span>
+      <span class="pill">${promptLabel}</span>
+    </div>
+    <div class="prompt-label">Your answer</div>
+    <div class="prompt-text">${escapeHtml(promptText)}</div>
+    ${sentenceHtml}
+    <form class="answer-form" id="answerForm" autocomplete="off">
+      <input type="text" id="answerInput" placeholder="${direction === "E2J" ? "Type the Japanese word (romaji, kana, or kanji)" : "Type an English meaning"}" autofocus>
+      <button type="submit" class="primary">Check</button>
+    </form>
+    <div id="feedbackArea"></div>
+  `;
+
+  const form = document.getElementById("answerForm");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (awaitingContinue) { advanceAfterFeedback(); return; }
+    const val = document.getElementById("answerInput").value;
+    submitAnswer(val);
+  });
+  document.getElementById("answerInput").focus();
+}
+
+function escapeHtml(s) {
+  return (s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function submitAnswer(value) {
+  const w = WORDS_BY_ID[currentQuestion.wordId];
+  const direction = currentQuestion.direction;
+  const correct = direction === "E2J" ? matchJapaneseAnswer(value, w) : matchEnglishAnswer(value, w.glosses);
+
+  if (!correct) requeueAfterMiss(currentQuestion.wordId + ":" + direction);
+  recordAnswer(currentQuestion.wordId, direction, correct);
+  batchAnswers.push(correct);
+
+  const answerKeyHtml = `
+    <div class="answer-key">
+      <div><b>${escapeHtml(w.promptKanji)}</b> &middot; ${escapeHtml(w.promptKana)} &middot; ${escapeHtml(w.promptRomaji)}</div>
+      <div>${escapeHtml(w.glosses.join("; "))}</div>
+    </div>
+  `;
+
+  const feedbackArea = document.getElementById("feedbackArea");
+  feedbackArea.innerHTML = `
+    <div class="feedback ${correct ? "correct" : "incorrect"}">
+      ${correct ? "Correct!" : "Not quite."}
+      ${answerKeyHtml}
+    </div>
+    <div class="continue-row"><button class="primary" id="continueBtn">Continue</button></div>
+  `;
+  document.getElementById("answerInput").disabled = true;
+  awaitingContinue = true;
+  document.getElementById("continueBtn").addEventListener("click", advanceAfterFeedback);
+  renderBatchProgress();
+  renderStats();
+}
+
+function advanceAfterFeedback() {
+  if (batchAnswers.length >= 5) {
+    const correctCount = batchAnswers.filter(Boolean).length;
+    const card = document.getElementById("quizCard");
+    card.innerHTML = `
+      <div class="batch-summary-text">Batch complete: ${correctCount}/5 correct</div>
+      <div class="continue-row" style="margin-top:14px;"><button class="primary" id="nextBatchBtn">Next batch</button></div>
+    `;
+    batchAnswers = [];
+    currentQuestion = null;
+    document.getElementById("nextBatchBtn").addEventListener("click", () => { renderQuiz(); });
+    renderBatchProgress();
+    return;
+  }
+  currentQuestion = null;
+  startNextQuestion();
+}
+
+/* ---------------------------------------------------------------------
+   Unknown words panel
+--------------------------------------------------------------------- */
+function renderUnknownPanel() {
+  const list = document.getElementById("unknownList");
+  const items = Object.values(STATE.unknownWords).sort((a, b) => (a.firstMissedAt < b.firstMissedAt ? 1 : -1));
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty-note">No missed words yet &mdash; nice work.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(it => {
+    const w = WORDS_BY_ID[it.id];
+    return `<div class="unknown-item">
+      <div>
+        <div class="w">${escapeHtml(w.promptKanji)} &middot; ${escapeHtml(w.promptKana)} &middot; ${escapeHtml(w.promptRomaji)}</div>
+        <div class="g">${escapeHtml(w.glosses.join(", "))}</div>
+      </div>
+      <div class="g">${escapeHtml(it.missedDirections.join(", "))}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------------------------------------------------------------------
+   Panel switching + toolbar
+--------------------------------------------------------------------- */
+function showPanel(id) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+document.getElementById("btnQuiz").addEventListener("click", () => { showPanel("panelQuiz"); renderQuiz(); });
+document.getElementById("btnUnknown").addEventListener("click", () => { showPanel("panelUnknown"); renderUnknownPanel(); renderStats(); });
+
+document.getElementById("btnExport").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "quiz-state.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("btnImport").addEventListener("click", () => {
+  document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (!imported.reviewState || !imported.unknownWords) throw new Error("Invalid file");
+      STATE = imported;
+      saveState();
+      sessionQueue = [];
+      currentQuestion = null;
+      batchAnswers = [];
+      renderStats();
+      renderQuiz();
+      alert("Progress imported.");
+    } catch (err) {
+      alert("Could not import that file: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  if (!confirm("Reset all progress? This cannot be undone (export first if you want a backup).")) return;
+  STATE = { reviewState: {}, unknownWords: {} };
+  saveState();
+  sessionQueue = [];
+  currentQuestion = null;
+  batchAnswers = [];
+  renderStats();
+  renderQuiz();
+});
+
+/* ---------------------------------------------------------------------
+   Boot
+--------------------------------------------------------------------- */
+renderStats();
+renderQuiz();
+</script>
+</body>
+</html>
